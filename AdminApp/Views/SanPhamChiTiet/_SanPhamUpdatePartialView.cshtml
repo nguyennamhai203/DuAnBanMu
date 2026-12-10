@@ -11,7 +11,7 @@
         <div class="modal-header align-items-center" style=" background: #00090b; color: white">
             <i class="far fa-bell m-r-5" style="font-size: 33px"></i>
             <h5 style="color: white" class="modal-title" id="exampleModalLabel">EDIT SẢN PHẨM</h5>
-            <button type="button" class="close" data-dismiss="modal">
+            <button type="button" class="close" data-bs-dismiss="modal">
                 <i class="anticon anticon-close"></i>
             </button>
         </div>
@@ -22,7 +22,7 @@
                 <div class="card">
                     <div class="card-header d-flex justify-content-between" style="background: #e1faff; diModellay: none !important">
                         <h5 class="card-title" hidden>
-                            <a style="background: #e1faff" class="collapsed" data-toggle="collapse" href="#collapseTwoDefault-@Model.Id">
+                            <a style="background: #e1faff" class="collapsed" data-bs-toggle="collapse" href="#collapseTwoDefault-@Model.Id">
                                 <Modelan>@Model.TenSanPham</Modelan>
                             </a>
                         </h5>
@@ -54,7 +54,7 @@
                                                     <div class="col-4 sanpham" style="margin-top: 10px">
                                                         <label class="font-weight-semibold">Tên sản phẩm*</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="fas fa-info-circle mr-1" data-toggle="tooltip" data-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
+                                                            <i class="fas fa-info-circle me-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
                                                             <select class="w-100 select2-active" name="SanPhamId" asp-for="SanPhamId">
                                                                 @foreach (var item in (List<SanPham>)ViewBag.GetSanPham!)
                                                                 {
@@ -75,7 +75,7 @@
                                                         <div class="form-group col-3">
                                                             <label class="font-weight-semibold" for="productBrand">Mã Sản Phẩm</label>
                                                             <div class="d-flex align-items-center">
-                                                                <i class="fas fa-info-circle mr-1"></i>
+                                                                <i class="fas fa-info-circle me-1"></i>
                                                                 <input name="Id" value="@Model.Id" hidden>
                                                                 <input class="form-control formatPrice" name="MaSanPhamChiTiet" value="@Model.MaSanPhamChiTiet" readonly>
 
@@ -87,7 +87,7 @@
                                                     <div class="col-4 thuonghieu" style="margin-top: 10px">
                                                         <label class="font-weight-semibold">Thương hiệu*</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="fas fa-info-circle mr-1" data-toggle="tooltip" data-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
+                                                            <i class="fas fa-info-circle me-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
                                                             <select class="select2-active w-100" name="ThuongHieuId">
                                                                 @foreach (var item in (List<ThuongHieu>)ViewBag.GetThuongHieu!)
                                                                 {
@@ -107,7 +107,7 @@
                                                     <div class="col-4 xuatxu" style="margin-top: 10px">
                                                         <label class="font-weight-semibold">Xuất xứ*</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="fas fa-info-circle mr-1" data-toggle="tooltip" data-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
+                                                            <i class="fas fa-info-circle me-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
                                                             <select class="select2-active w-100" name="XuatXuId">
                                                                 @foreach (var item in (List<XuatXu>)ViewBag.GetXuatXu!)
                                                                 {
@@ -127,7 +127,7 @@
                                                     <div class="col-4 chatlieu" style="margin-top: 10px">
                                                         <label class="font-weight-semibold">Chất liệu*</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="fas fa-info-circle mr-1" data-toggle="tooltip" data-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
+                                                            <i class="fas fa-info-circle me-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
                                                             <select class="select2-active w-100" name="ChatLieuId">
                                                                 @foreach (var item in (List<ChatLieu>)ViewBag.GetChatLieu!)
                                                                 {
@@ -147,7 +147,7 @@
                                                     <div class="col-4 loaigiay" style="margin-top: 10px">
                                                         <label class="font-weight-semibold">Loại mũ</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="fas fa-info-circle mr-1" data-toggle="tooltip" data-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
+                                                            <i class="fas fa-info-circle me-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
                                                             <select class="select2-active w-100" name="LoaiId">
                                                                 @foreach (var item in (List<Loai>)ViewBag.GetLoai!)
                                                                 {
@@ -172,7 +172,7 @@
                                                     <div class="col-6 mausac">
                                                         <label class="font-weight-semibold">Màu Sắc*</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="fas fa-info-circle mr-1" data-toggle="tooltip" data-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
+                                                            <i class="fas fa-info-circle me-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Nhấn Enter để thêm vào cơ sở dữ liệu nếu giá trị chưa tồn tại!"></i>
                                                             <select class="select2-active w-100" name="MauSacId">
                                                                 @foreach (var item in (List<MauSac>)ViewBag.GetColor!)
                                                                 {
@@ -195,7 +195,7 @@
                                                     <div class="form-group col-3">
                                                         <label class="font-weight-semibold" for="productBrand">Giá nhập*</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="far fa-money-bill-alt mr-1"></i>
+                                                            <i class="far fa-money-bill-alt me-1"></i>
                                                             <input type="text" class="form-control formatPrice" name="GiaNhap" value="@Model.GiaNhap">
                                                         </div>
                                                     </div>
@@ -203,7 +203,7 @@
                                                     <div class="form-group col-3">
                                                         <label class="font-weight-semibold" for="productBrand">Giá bán*</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="fas fa-money-bill-wave mr-1"></i>
+                                                            <i class="fas fa-money-bill-wave me-1"></i>
                                                             <input type="text" class="form-control formatPrice" name="GiaBan" value="@Model.GiaBan">
                                                         </div>
                                                     </div>
@@ -212,7 +212,7 @@
                                                     <div class="form-group col-3">
                                                         <label class="font-weight-semibold" for="productBrand">Số lượng tồn*</label>
                                                         <div class="d-flex align-items-center">
-                                                            <i class="fas fa-database mr-1"></i>
+                                                            <i class="fas fa-database me-1"></i>
                                                             <input type="text" class="form-control formatNumber" name="SoLuongTon" value="@Model.SoLuongTon">
                                                         </div>
                                                     </div>
@@ -317,7 +317,7 @@
                 </button>
             </div>
             <div>
-                <button type="button" class="btn btn-kio" data-dismiss="modal">
+                <button type="button" class="btn btn-kio" data-bs-dismiss="modal">
                     <i class="anticon anticon-close-circle"></i>
                     <Modelan>Close</Modelan>
                 </button>

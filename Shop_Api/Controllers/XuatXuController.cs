@@ -1,7 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Org.BouncyCastle.Asn1.Cmp;
-using Shop_Api.AppDbContext;
-using Shop_Api.Repository;
+using Microsoft.AspNetCore.Mvc;
 using Shop_Api.Repository.IRepository;
 using Shop_Models.Entities;
 
@@ -48,51 +45,63 @@ namespace Shop_Api.Controllers
         
         // POST api/<XuatXuController>
         [HttpPost("post-xuat-xu-param")]
-        public async Task<IActionResult> PostXuatXuByParam(Guid guid,string maxuatxu,string tenxuatxu,int trangthai) 
+        public async Task<IActionResult> PostXuatXuByParam(
+            [FromQuery] Guid guid,
+            [FromQuery] string maxuatxu,
+            [FromQuery] string tenxuatxu,
+            [FromQuery] int trangthai)
         {
-            var obj = new XuatXu();
-            obj.Guid = guid;
-            obj.MaXuatXu = maxuatxu;
-            obj.TenXuatXu = tenxuatxu;
-            obj.TrangThai = trangthai;
-            if (guid == null || maxuatxu == null || tenxuatxu == null || trangthai == null)
+            if (string.IsNullOrWhiteSpace(maxuatxu) || string.IsNullOrWhiteSpace(tenxuatxu))
             {
-                return BadRequest("Du lieu them bi trong");
+                return BadRequest(new { message = "Mã xuất xứ và tên xuất xứ không được để trống." });
             }
-            try
+
+            var obj = new XuatXu
             {
-                //await res.CreateXX(obj);
-                //return CreatedAtAction(nameof(GetXuatXuAsync),obj);
-                await res.CreateXX(obj);
-                return Ok(obj);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+                Guid = guid == Guid.Empty ? Guid.NewGuid() : guid,
+                MaXuatXu = maxuatxu.Trim(),
+                TenXuatXu = tenxuatxu.Trim(),
+                TrangThai = trangthai
+            };
+
+            var result = await res.CreateXX(obj);
+            return StatusCode(result.Code, result);
         }
 
-        // PUT api/<XuatXuController>/5
         [HttpPut("put-xuat-xu")]
-        public async Task<IActionResult> PutXuatXuAsync(Guid id,string maxuatxu, string tenxuatxu, int trangthai) 
+        public async Task<IActionResult> PutXuatXuAsync(
+            [FromQuery] Guid id,
+            [FromQuery] string maxuatxu,
+            [FromQuery] string tenxuatxu,
+            [FromQuery] int trangthai)
         {
-            var obj = new XuatXu();
-            obj.Guid = id;
-            obj.MaXuatXu = maxuatxu;
-            obj.TenXuatXu = tenxuatxu;
-            obj.TrangThai = trangthai;
-            var update = await res.GetByIdXuatXu(id);
-            if (update.IsSuccess == false) return BadRequest("Invalid XuatXu object");
-            else await res.UpdateXX(obj);
-            return NoContent();
+            if (id == Guid.Empty)
+            {
+                return BadRequest(new { message = "Id xuất xứ không hợp lệ." });
+            }
+
+            var obj = new XuatXu
+            {
+                Guid = id,
+                MaXuatXu = maxuatxu,
+                TenXuatXu = tenxuatxu,
+                TrangThai = trangthai
+            };
+
+            var result = await res.UpdateXX(obj);
+            return result.IsSuccess ? Ok(result) : StatusCode(result.Code, result);
         }
-        // DELETE api/<XuatXuController>/5
+
         [HttpDelete("delete-xuat-xu")]
-        public async Task<IActionResult> DeleteXuatXuAsync(Guid id) 
+        public async Task<IActionResult> DeleteXuatXuAsync([FromQuery] Guid id)
         {
-            if (id == Guid.Empty) return NotFound();
-            await res.DeleteXX(id);
-            return NoContent();
+            if (id == Guid.Empty)
+            {
+                return BadRequest(new { message = "Id xuất xứ không hợp lệ." });
+            }
+
+            var result = await res.DeleteXX(id);
+            return result.IsSuccess ? Ok(result) : StatusCode(result.Code, result);
         }
     }
 }

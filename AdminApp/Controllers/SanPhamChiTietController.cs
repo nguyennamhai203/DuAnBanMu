@@ -31,7 +31,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -67,7 +67,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -83,7 +83,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 var client = _httpClientFactory.CreateClient("BeHat");
                 string response = await client.GetStringAsync($"/api/ChiTietSanPham/GetAllDto?status={status}");
@@ -103,7 +103,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 var client = _httpClientFactory.CreateClient("BeHat");
                 string response = await client.GetStringAsync($"/api/ChiTietSanPham/GetAllDto?status={status}");

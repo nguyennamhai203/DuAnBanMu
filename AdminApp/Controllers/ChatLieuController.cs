@@ -7,9 +7,10 @@ namespace AdminApp.Controllers
     public class ChatLieuController : Controller
     {
         private readonly HttpClient _httpClient;
-        public ChatLieuController(HttpClient httpClient)
+
+        public ChatLieuController(IHttpClientFactory httpClientFactory)
         {
-            _httpClient = httpClient;
+            _httpClient = httpClientFactory.CreateClient("BeHat");
         }
 
         public async Task<IActionResult> Index(Guid id)
@@ -18,16 +19,16 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 if (id != Guid.Empty)
                 {
-                    var chatLieu = await _httpClient.GetFromJsonAsync<ChatLieu>($"https://localhost:7050/api/ChatLieu/GetById/{id}");
+                    var chatLieu = await _httpClient.GetFromJsonAsync<ChatLieu>($"/api/ChatLieu/GetById/{id}");
                     List<ChatLieu> c = new List<ChatLieu>();
                     c.Add(chatLieu);
                     ViewData["ChatLieu"] = c;
                 }
-                var chatLieus = await _httpClient.GetFromJsonAsync<IEnumerable<ChatLieu>>("https://localhost:7050/api/ChatLieu/GetAll");
+                var chatLieus = await _httpClient.GetFromJsonAsync<IEnumerable<ChatLieu>>("/api/ChatLieu/GetAll");
                 return View(chatLieus);
             }
             else
@@ -39,7 +40,7 @@ namespace AdminApp.Controllers
         }
         public async Task<IActionResult> GetAllChatLieu()
         {
-            var chatLieus = await _httpClient.GetFromJsonAsync<IEnumerable<ChatLieu>>("https://localhost:7050/api/ChatLieu/GetAll");
+            var chatLieus = await _httpClient.GetFromJsonAsync<IEnumerable<ChatLieu>>("/api/ChatLieu/GetAll");
             return Json(chatLieus);
         }
         public async Task<IActionResult> Detail(Guid id)
@@ -48,19 +49,19 @@ namespace AdminApp.Controllers
         }
         public async Task<IActionResult> Create(CreateChatLieu chatLieu)
         {
-            var response = await _httpClient.PostAsJsonAsync("https://localhost:7050/api/ChatLieu/post-chatlieu", chatLieu);
+            var response = await _httpClient.PostAsJsonAsync("/api/ChatLieu/post-chatlieu", chatLieu);
             var result = await response.Content.ReadAsStringAsync();
             return Content(result, "application/json");
         }
         public async Task<IActionResult> Update(Guid id, ChatLieu chatLieu)
         {
-            var response = await _httpClient.PutAsJsonAsync($"https://localhost:7050/api/ChatLieu/Put/{id}", chatLieu);
+            var response = await _httpClient.PutAsJsonAsync($"/api/ChatLieu/Put/{id}", chatLieu);
             var result = await response.Content.ReadAsStringAsync();
             return Content(result, "application/json");
         }
         public async Task<IActionResult> Delete(Guid id)
         {
-            var response = await _httpClient.DeleteAsync($"https://localhost:7050/api/ChatLieu/Delete/{id}");
+            var response = await _httpClient.DeleteAsync($"/api/ChatLieu/Delete/{id}");
             if (response.IsSuccessStatusCode)
             {
                 return Json(new { success = true });

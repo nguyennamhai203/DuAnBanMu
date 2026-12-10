@@ -8,18 +8,19 @@ namespace AdminApp.Controllers
     public class ThuonghieuController : Controller
     {
 
-        public HttpClient httpClient { get; set; }
-        public ThuonghieuController(HttpClient httpClient)
+        private readonly HttpClient _httpClient;
+
+        public ThuonghieuController(IHttpClientFactory _httpClientFactory)
         {
-            this.httpClient = httpClient;
+            _httpClient = _httpClientFactory.CreateClient("BeHat");
         }
         public async Task<IActionResult> GetAllTH()
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var th = JsonConvert.DeserializeObject<List<ThuongHieu>>(await (await httpClient.GetAsync("https://localhost:7050/api/ThuongHieu")).Content.ReadAsStringAsync());
+                var th = JsonConvert.DeserializeObject<List<ThuongHieu>>(await (await _httpClient.GetAsync("/api/ThuongHieu")).Content.ReadAsStringAsync());
                 return View(th);
             }
             else
@@ -34,9 +35,9 @@ namespace AdminApp.Controllers
            
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var th = (JsonConvert.DeserializeObject<List<ThuongHieu>>(await (await httpClient.GetAsync("https://localhost:7050/api/ThuongHieu")).Content.ReadAsStringAsync())).FirstOrDefault(x => x.Guid == id);
+                var th = (JsonConvert.DeserializeObject<List<ThuongHieu>>(await (await _httpClient.GetAsync("/api/ThuongHieu")).Content.ReadAsStringAsync())).FirstOrDefault(x => x.Guid == id);
                 return View(th);
             }
             else
@@ -49,7 +50,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -67,7 +68,7 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 // Serialize the Loai object to JSON
                 var jsonContent = JsonConvert.SerializeObject(Th);
@@ -76,7 +77,7 @@ namespace AdminApp.Controllers
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
                 // Send the POST request with the content
-                var response = await httpClient.PostAsync("https://localhost:7050/api/ThuongHieu", content);
+                var response = await _httpClient.PostAsync("/api/ThuongHieu", content);
 
                 if (response.IsSuccessStatusCode)
                 {
@@ -100,9 +101,9 @@ namespace AdminApp.Controllers
          
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var response = await httpClient.DeleteAsync($"https://localhost:7050/api/ThuongHieu/{id}");
+                var response = await _httpClient.DeleteAsync($"/api/ThuongHieu/{id}");
                 if (response.IsSuccessStatusCode)
                 {
                     // Xóa thành công
@@ -132,9 +133,9 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var response = await httpClient.GetAsync($"https://localhost:7050/api/ThuongHieu/{Id}");
+                var response = await _httpClient.GetAsync($"/api/ThuongHieu/{Id}");
 
                 if (response.IsSuccessStatusCode)
                 {
@@ -169,14 +170,14 @@ namespace AdminApp.Controllers
         {          
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var apiUrl = $"https://localhost:7050/api/ThuongHieu/{th.Guid}";
+                var apiUrl = $"/api/ThuongHieu/{th.Guid}";
 
                 var jsonContent = JsonConvert.SerializeObject(th);
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-                var response = await httpClient.PutAsync(apiUrl, content);
+                var response = await _httpClient.PutAsync(apiUrl, content);
 
                 if (response.IsSuccessStatusCode)
                 {

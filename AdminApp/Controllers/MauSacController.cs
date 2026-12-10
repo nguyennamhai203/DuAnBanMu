@@ -10,17 +10,18 @@ namespace AdminApp.Controllers
     public class MauSacController : Controller
     {
         // GET: HomeController1
-        public HttpClient httpClient { get; set; }
-        public MauSacController(HttpClient httpClient)
+        private readonly HttpClient _httpClient;
+
+        public MauSacController(IHttpClientFactory _httpClientFactory)
         {
-            this.httpClient = httpClient;
+            _httpClient = _httpClientFactory.CreateClient("BeHat");
         }
 
         public IActionResult Index()
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -44,10 +45,10 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/Get-All-MauSac";
-                var response = await httpClient.GetAsync(url);
+                var url = $"/Get-All-MauSac";
+                var response = await _httpClient.GetAsync(url);
                 var apiData = await response.Content.ReadAsStringAsync();
                 var a = JsonConvert.DeserializeObject<List<MauSac>>(apiData);
                 return View(a);
@@ -68,7 +69,7 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -87,10 +88,10 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/Create-MauSac?MaMau={a.MaMauSac}&tenMau={a.TenMauSac}&TrangThai={a.TrangThai}";
-                var response = await httpClient.PostAsync(url, null);
+                var url = $"/Create-MauSac?MaMau={a.MaMauSac}&tenMau={a.TenMauSac}&TrangThai={a.TrangThai}";
+                var response = await _httpClient.PostAsync(url, null);
                 if (response.IsSuccessStatusCode)
                     return RedirectToAction("GetAll");
                 return View();
@@ -112,10 +113,10 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/Get-MauSac?a={a}";
-                var response = await httpClient.GetAsync(url);
+                var url = $"/Get-MauSac?a={a}";
+                var response = await _httpClient.GetAsync(url);
                 var apiData = await response.Content.ReadAsStringAsync();
                 var MS = JsonConvert.DeserializeObject<MauSac>(apiData);
                 return View(MS);
@@ -137,10 +138,10 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/Get-All-MauSac";
-                var response = await httpClient.GetAsync(url);
+                var url = $"/Get-All-MauSac";
+                var response = await _httpClient.GetAsync(url);
                 var apiData = await response.Content.ReadAsStringAsync();
                 var MS = JsonConvert.DeserializeObject<List<MauSac>>(apiData).FirstOrDefault(x => x.Guid == id);
                 return View(MS);
@@ -161,10 +162,10 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/Update-MS?id={a.Guid}&MaMau={a.MaMauSac}&tenMau={a.TenMauSac}&TrangThai={a.TrangThai}";
-                var response = await httpClient.PostAsync(url, null);
+                var url = $"/Update-MS?id={a.Guid}&MaMau={a.MaMauSac}&tenMau={a.TenMauSac}&TrangThai={a.TrangThai}";
+                var response = await _httpClient.PostAsync(url, null);
                 if (response.IsSuccessStatusCode)
                     return RedirectToAction("GetAll");
 
@@ -183,8 +184,8 @@ namespace AdminApp.Controllers
         // GET: HomeController1/Delete/5
         public async Task<IActionResult> Delete(Guid id)
         {
-            var url = $"https://localhost:7050/delete-MS?id={id}";
-            var response = await httpClient.DeleteAsync(url);
+            var url = $"/delete-MS?id={id}";
+            var response = await _httpClient.DeleteAsync(url);
 
             if (response.IsSuccessStatusCode)
                 return RedirectToAction("GetAll");

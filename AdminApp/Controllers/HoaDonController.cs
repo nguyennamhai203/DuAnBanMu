@@ -18,9 +18,9 @@ namespace AdminApp.Controllers
         private readonly HttpClient _httpClient;
         private readonly ILogger<HoaDonController> _logger;
 
-        public HoaDonController(HttpClient httpClient, ILogger<HoaDonController> logger)
+        public HoaDonController(IHttpClientFactory httpClientFactory, ILogger<HoaDonController> logger)
         {
-            _httpClient = httpClient;
+            _httpClient = httpClientFactory.CreateClient("BeHat");
             _logger = logger;
         }
 
@@ -29,9 +29,9 @@ namespace AdminApp.Controllers
            
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-               var response = await _httpClient.GetAsync("https://localhost:7050/Get-All-HoaDon");
+               var response = await _httpClient.GetAsync("/Get-All-HoaDon");
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
@@ -68,7 +68,7 @@ namespace AdminApp.Controllers
             // Tạo đối tượng StringContent từ chuỗi JSON
             var content = new StringContent(json, Encoding.UTF8, "application/json");
             // Gửi yêu cầu POST đến API với nội dung là chuỗi JSON
-            var response = await _httpClient.PostAsync("https://localhost:7050/Create-HoaDon", content);
+            var response = await _httpClient.PostAsync("/Create-HoaDon", content);
             if (response.IsSuccessStatusCode)
             {
                 // HoaDon created successfully, chuyển hướng đến action "DanhSachHoaDon"
@@ -87,7 +87,7 @@ namespace AdminApp.Controllers
         public async Task<IActionResult> Edit(Guid id)
         {
             // Retrieve HoaDon data from API for editing
-            var response = await _httpClient.GetAsync($"https://localhost:7050/GetById?Id={id}");
+            var response = await _httpClient.GetAsync($"/GetById?Id={id}");
 
             if (response.IsSuccessStatusCode)
             {
@@ -107,7 +107,7 @@ namespace AdminApp.Controllers
         public async Task<IActionResult> Edit(Guid id, HoaDon hoaDon)
         {
             // Implement logic to update HoaDon data to API
-            var response = await _httpClient.PutAsJsonAsync($"https://localhost:7050/Update-HD?Id={id}", hoaDon);
+            var response = await _httpClient.PutAsJsonAsync($"/Update-HD?Id={id}", hoaDon);
 
             if (response.IsSuccessStatusCode)
             {
@@ -126,11 +126,11 @@ namespace AdminApp.Controllers
         {           
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 try
                 {
-                    var hoaDonResponse = await _httpClient.GetAsync($"https://localhost:7050/GetById?id={id}");
+                    var hoaDonResponse = await _httpClient.GetAsync($"/GetById?id={id}");
                     if (!hoaDonResponse.IsSuccessStatusCode)
                     {
                         return RedirectToAction("DanhSachHoaDon");
@@ -139,7 +139,7 @@ namespace AdminApp.Controllers
                     var hoaDonContent = await hoaDonResponse.Content.ReadAsStringAsync();
                     var hoaDon = JsonConvert.DeserializeObject<HoaDon>(hoaDonContent);
 
-                    var chiTietResponse = await _httpClient.GetAsync($"https://localhost:7050/api/HoaDonCT/GetAllByInvoiceCode?mahoadon={hoaDon.MaHoaDon}");
+                    var chiTietResponse = await _httpClient.GetAsync($"/api/HoaDonCT/GetAllByInvoiceCode?mahoadon={hoaDon.MaHoaDon}");
 
                     if (!chiTietResponse.IsSuccessStatusCode)
                     {
@@ -150,7 +150,7 @@ namespace AdminApp.Controllers
                     var chiTietHoaDon = JsonConvert.DeserializeObject<List<HoaDonChiTietDto>>(chiTietContent);
                     //foreach (var chiTiet in chiTietHoaDon)
                     //{
-                    //    var chiTietSanPhamResponse = await _httpClient.GetAsync($"https://localhost:7050/api/ChiTietSanPham?id={chiTiet.ChiTietSanPhamId}");
+                    //    var chiTietSanPhamResponse = await _httpClient.GetAsync($"/api/ChiTietSanPham?id={chiTiet.ChiTietSanPhamId}");
                     //    if (chiTietSanPhamResponse.IsSuccessStatusCode)
                     //    {
                     //        var chiTietSanPhamContent = await chiTietSanPhamResponse.Content.ReadAsStringAsync();
@@ -186,9 +186,9 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/GetById?id={id}";
+                var url = $"/GetById?id={id}";
                 var response = await _httpClient.GetAsync(url);
                 if (response.IsSuccessStatusCode)
                 {
@@ -215,10 +215,10 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 // Gửi yêu cầu PUT đến API để hủy hóa đơn
-                var response = await _httpClient.PostAsync($"https://localhost:7050/CancelOrder?id={id}&reason={reason}", null);
+                var response = await _httpClient.PostAsync($"/CancelOrder?id={id}&reason={reason}", null);
 
                 var result = await response.Content.ReadAsStringAsync();
 
@@ -258,7 +258,7 @@ namespace AdminApp.Controllers
             };
 
             // Send the data to the API to update NgayHoaDon
-            var response = await _httpClient.PutAsJsonAsync("https://localhost:7050/UpdateNgayHoaDon", data);
+            var response = await _httpClient.PutAsJsonAsync("/UpdateNgayHoaDon", data);
             if (response.IsSuccessStatusCode)
             {
                 // NgayHoaDon updated successfully
@@ -274,9 +274,9 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/DanhSachTheoTrangThai?trangThai={trangThai}";
+                var url = $"/DanhSachTheoTrangThai?trangThai={trangThai}";
                 var response = await _httpClient.GetAsync(url);
 
                 if (response.IsSuccessStatusCode)
@@ -307,7 +307,7 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 try
                 {
@@ -324,7 +324,7 @@ namespace AdminApp.Controllers
                     // Send the data to the API to update TrangThaiGiaoHangHoaDon
                     var json = System.Text.Json.JsonSerializer.Serialize(data);
                     var content = new StringContent(json, Encoding.UTF8, "application/json");
-                    var response = await _httpClient.PostAsync($"https://localhost:7050/UpdateTrangThaiGiaoHangHoaDon?id={id}&TrangThai={TrangThaigiaohang}&Lido={Lido}&ngayCapNhatGanNhat={ngayCapNhatGanNhat}", content);
+                    var response = await _httpClient.PostAsync($"/UpdateTrangThaiGiaoHangHoaDon?id={id}&TrangThai={TrangThaigiaohang}&Lido={Lido}&ngayCapNhatGanNhat={ngayCapNhatGanNhat}", content);
 
                     if (response.IsSuccessStatusCode)
                     {
@@ -344,7 +344,7 @@ namespace AdminApp.Controllers
                             var thanhToanContent = new StringContent(thanhToanJson, Encoding.UTF8, "application/json");
 
                             // Send the data to the API to update ThanhToan
-                            var thanhToanResponse = await _httpClient.PostAsync("https://localhost:7050/UpdateThanhToan", thanhToanContent);
+                            var thanhToanResponse = await _httpClient.PostAsync("/UpdateThanhToan", thanhToanContent);
 
                             if (!thanhToanResponse.IsSuccessStatusCode)
                             {
@@ -379,7 +379,7 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 try
                 {
@@ -389,7 +389,7 @@ namespace AdminApp.Controllers
                     }
                     if (trangThaigiaohang.HasValue)
                     {
-                        var responseAll = await _httpClient.GetAsync("https://localhost:7050/HoaDonStatus");
+                        var responseAll = await _httpClient.GetAsync("/HoaDonStatus");
                         if (responseAll.IsSuccessStatusCode)
                         {
                             var contentAll = await responseAll.Content.ReadAsStringAsync();
@@ -406,7 +406,7 @@ namespace AdminApp.Controllers
                     else
                     {
                         var hoaDonStatus = (TrangThaiGiaoHang)trangThaigiaohang.Value;
-                        var baseUrl = "https://localhost:7050/HoaDonStatus";
+                        var baseUrl = "/HoaDonStatus";
                         var url = new Uri($"{baseUrl}?HoaDonStatus={(int)hoaDonStatus}");
 
                         var response = await _httpClient.GetAsync(url);
@@ -449,7 +449,7 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 try
                 {
@@ -461,7 +461,7 @@ namespace AdminApp.Controllers
                     {
                         int hoaDonStatus = trangThaigiaohang.Value;
 
-                        var baseUrl = "https://localhost:7050/HoaDonStatus";
+                        var baseUrl = "/HoaDonStatus";
                         var url = new Uri($"{baseUrl}?HoaDonStatus={hoaDonStatus}");
 
                         _logger.LogInformation($"Calling API with URL: {url}");
@@ -517,9 +517,9 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var apiUrl = $"https://localhost:7050/updateHoaDonStatus?id={id}&HoaDonStatus={hoaDonStatus}";
+                var apiUrl = $"/updateHoaDonStatus?id={id}&HoaDonStatus={hoaDonStatus}";
 
                 // Tạo object chứa dữ liệu để gửi đến API
                 var model = new { Id = id, HoaDonStatus = hoaDonStatus };

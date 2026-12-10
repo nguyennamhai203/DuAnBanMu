@@ -18,13 +18,22 @@ namespace Shop_Api.Controllers
         [HttpPost("SignUp")]
         public async Task<IActionResult> SignUp(SignUpDto signUpModel)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             var result = await _accountRepository.SignUpAsync(signUpModel);
             if (result.Succeeded)
             {
-                return Ok(result.Succeeded);
+                return Ok(new { message = "Đăng ký thành công." });
             }
-            else return Unauthorized();
 
+            return BadRequest(new
+            {
+                message = "Đăng ký không thành công.",
+                errors = result.Errors.Select(error => error.Description)
+            });
         } 
         
         [HttpPost("SignUpKhacHangAsync")]
@@ -42,11 +51,28 @@ namespace Shop_Api.Controllers
         [HttpPost("Login")]
         public async Task<IActionResult> Login(LoginDto loginDto)
         {
-            var result = await _accountRepository.LoginAsync(loginDto);
-            if (result.Success==false)
+            if (!ModelState.IsValid)
             {
-                return BadRequest(result);
+                return BadRequest(new LoginResponseDto
+                {
+                    Success = false,
+                    Code = 400,
+                    Message = "Dữ liệu đăng nhập không hợp lệ."
+                });
             }
+
+            var result = await _accountRepository.LoginAsync(loginDto);
+            if (result.Success != true)
+            {
+                var statusCode = result.Code switch
+                {
+                    400 => StatusCodes.Status400BadRequest,
+                    403 => StatusCodes.Status403Forbidden,
+                    _ => StatusCodes.Status401Unauthorized
+                };
+                return StatusCode(statusCode, result);
+            }
+
             return Ok(result);
         }
 
@@ -62,25 +88,17 @@ namespace Shop_Api.Controllers
         }
 
         [HttpPost("MailToAdmin")]
-        public IActionResult Mail(string mail)
+        public async Task<IActionResult> Mail(string mail)
         {
-            var result = _accountRepository.SendEmailAsync(mail, null, null).Result;
-            if (result.IsSuccess==true)
-            {
-                return Ok(result);
-            }   
-            return BadRequest(result);
+            var result = await _accountRepository.SendEmailAsync(mail, null, null);
+            return result.IsSuccess ? Ok(result) : StatusCode(result.Code, result);
         }
 
         [HttpPost("QuenMK")]
-        public async Task<IActionResult> QuenMK(string mail, string codeconfirm,string newPass)
+        public async Task<IActionResult> QuenMK(string mail, string codeconfirm, string newPass)
         {
             var result = await _accountRepository.QuenMk(codeconfirm, mail, newPass);
-            if (result != null)
-            {
-                return Ok(result);
-            }
-            return BadRequest(result);
+            return result.IsSuccess ? Ok(result) : StatusCode(result.Code, result);
         }
 
 
@@ -88,44 +106,28 @@ namespace Shop_Api.Controllers
         public async Task<IActionResult> XacNhan(SignUpDto model, string mail, string codeconfirm)
         {
             var result = await _accountRepository.XacNhanTaoTkChoNhanVienAsync(model, codeconfirm, mail);
-            if (result != null)
-            {
-                return Ok(result);
-            }
-            return BadRequest(result);
+            return result.IsSuccess ? Ok(result) : StatusCode(result.Code, result);
         }
         
         [HttpGet("FindProfileOfUser")]
         public async Task<IActionResult> FindProfileOfUser(string userName)
         {
             var result = await _accountRepository.FindProfileOfUser(userName);
-            if (result != null)
-            {
-                return Ok(result);
-            }
-            return BadRequest(result);
+            return result is not null ? Ok(result) : NotFound(new { message = "Không tìm thấy người dùng." });
         }
         
         [HttpPut("CapNhatMatKhau")]
         public async Task<IActionResult> CapNhatMatKhau(DoiMatKhauDto obj)
         {
             var result = await _accountRepository.CapNhatMatKhau(obj);
-            if (result != null)
-            {
-                return Ok(result);
-            }
-            return BadRequest(result);
+            return StatusCode(result.Code, result);
         }
         
         [HttpPut("CapNhatSDTDiaChi")]
         public async Task<IActionResult> CapNhatSDTDiaChi(userSDTDiaChi obj)
         {
             var result = await _accountRepository.CapNhatSDTDiaChi(obj);
-            if (result != null)
-            {
-                return Ok(result);
-            }
-            return BadRequest(result);
+            return StatusCode(result.Code, result);
         }
         
         [HttpGet("GetNguoiDung")]

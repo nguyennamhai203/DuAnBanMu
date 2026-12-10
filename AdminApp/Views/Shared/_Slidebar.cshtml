@@ -2,128 +2,84 @@
     var httpContext = ViewContext.HttpContext;
     var accessRole = httpContext.Session.GetString("Result");
     var accessToken = httpContext.Session.GetString("AccessToken");
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var productControllers = new[] { "SanPhamChiTiet", "SanPham", "ChatLieu", "Loai", "Thuonghieu", "MauSac", "XuatXu" };
+    var isProductSection = productControllers.Contains(controller);
+    var isOrderSection = controller == "HoaDon";
+    var isAdmin = accessRole == "Admin";
 }
-<!-- ======= Sidebar ======= -->
-@* <aside id="sidebar" class="sidebar">
- *@
 
-@if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+@if (!string.IsNullOrWhiteSpace(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
 {
-    <ul class="sidebar-nav" id="sidebar-nav">
+    <div class="sidebar-brand-block">
+        <span class="sidebar-brand-caption">WORKSPACE</span>
+        <span class="sidebar-brand-title">Quản lý cửa hàng</span>
+        <span class="sidebar-brand-subtitle">BeHat · Admin Portal</span>
+    </div>
 
-        <li class="nav-item">
-            <a class="nav-link " href="/BanHangTaiQuay/DanhSachHoaDonCho">
-                <i class="bi bi-grid"></i>
-                <span>Bán Hàng Tại Quầy</span>
+    <nav class="app-sidebar-nav" aria-label="Điều hướng quản trị">
+        <div class="sidebar-section-label">TỔNG QUAN</div>
+        <a class="sidebar-link @(controller == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">
+            <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+        </a>
+
+        <div class="sidebar-section-label">VẬN HÀNH</div>
+        <a class="sidebar-link @(controller == "BanHangTaiQuay" ? "active" : "")" asp-controller="BanHangTaiQuay" asp-action="DanhSachHoaDonCho">
+            <i class="bi bi-shop-window"></i><span>Bán hàng tại quầy</span>
+        </a>
+        <button class="sidebar-link sidebar-parent @(isOrderSection ? "active" : "collapsed")" type="button"
+                data-bs-toggle="collapse" data-bs-target="#orders-navigation" aria-expanded="@(isOrderSection ? "true" : "false")">
+            <i class="bi bi-receipt"></i><span>Quản lý hóa đơn</span><i class="bi bi-chevron-down sidebar-chevron"></i>
+        </button>
+        <div id="orders-navigation" class="sidebar-subnav collapse @(isOrderSection ? "show" : "")">
+            <a class="@(controller == "HoaDon" && action == "DanhSachHoaDon" ? "active" : "")" asp-controller="HoaDon" asp-action="DanhSachHoaDon">Danh sách hóa đơn</a>
+            <a class="@(controller == "HoaDon" && action == "DanhSachPhanTrangThai" ? "active" : "")" asp-controller="HoaDon" asp-action="DanhSachPhanTrangThai">Trạng thái giao hàng</a>
+        </div>
+
+        <div class="sidebar-section-label">SẢN PHẨM</div>
+        <button class="sidebar-link sidebar-parent @(isProductSection ? "active" : "collapsed")" type="button"
+                data-bs-toggle="collapse" data-bs-target="#products-navigation" aria-expanded="@(isProductSection ? "true" : "false")">
+            <i class="bi bi-box-seam"></i><span>Danh mục sản phẩm</span><i class="bi bi-chevron-down sidebar-chevron"></i>
+        </button>
+        <div id="products-navigation" class="sidebar-subnav collapse @(isProductSection ? "show" : "")">
+            <a class="@(controller == "SanPhamChiTiet" ? "active" : "")" asp-controller="SanPhamChiTiet" asp-action="Index">Sản phẩm chi tiết</a>
+            <a class="@(controller == "SanPham" ? "active" : "")" asp-controller="SanPham" asp-action="GetAllSP">Sản phẩm</a>
+            <a class="@(controller == "ChatLieu" ? "active" : "")" asp-controller="ChatLieu" asp-action="Index">Chất liệu</a>
+            <a class="@(controller == "Loai" ? "active" : "")" asp-controller="Loai" asp-action="GetAllLoai">Loại sản phẩm</a>
+            <a class="@(controller == "Thuonghieu" ? "active" : "")" asp-controller="Thuonghieu" asp-action="GetAllTH">Thương hiệu</a>
+            <a class="@(controller == "MauSac" ? "active" : "")" asp-controller="MauSac" asp-action="GetAll">Màu sắc</a>
+            <a class="@(controller == "XuatXu" ? "active" : "")" asp-controller="XuatXu" asp-action="GetAllXuatXu">Xuất xứ</a>
+        </div>
+
+        <div class="sidebar-section-label">KINH DOANH</div>
+        <a class="sidebar-link @(controller == "Voucher" ? "active" : "")" asp-controller="Voucher" asp-action="Index">
+            <i class="bi bi-ticket-perforated"></i><span>Voucher</span>
+        </a>
+        <a class="sidebar-link @(controller == "KhuyenMai" ? "active" : "")" asp-controller="KhuyenMai" asp-action="Index">
+            <i class="bi bi-percent"></i><span>Chương trình khuyến mãi</span>
+        </a>
+        <a class="sidebar-link @(controller == "KhuyenMaiChiTiet" ? "active" : "")" asp-controller="KhuyenMaiChiTiet" asp-action="Index">
+            <i class="bi bi-tags"></i><span>Sản phẩm khuyến mãi</span>
+        </a>
+
+        <div class="sidebar-section-label">BÁO CÁO & HỆ THỐNG</div>
+        <a class="sidebar-link @(controller == "ThongKe" && action == "Index" ? "active" : "")" asp-controller="ThongKe" asp-action="Index">
+            <i class="bi bi-bar-chart-line"></i><span>Thống kê doanh thu</span>
+        </a>
+        <a class="sidebar-link @(controller == "ThongKe" && action == "IndexMain" ? "active" : "")" asp-controller="ThongKe" asp-action="IndexMain">
+            <i class="bi bi-graph-up-arrow"></i><span>Thống kê sản phẩm</span>
+        </a>
+        @if (isAdmin)
+        {
+            <a class="sidebar-link @(controller == "QuanLyTaiKhoanNhanVien" ? "active" : "")" asp-controller="QuanLyTaiKhoanNhanVien" asp-action="Index">
+                <i class="bi bi-people"></i><span>Quản lý nhân viên</span>
             </a>
-        </li><!-- End Dashboard Nav -->
+        }
+    </nav>
 
-
-        <li class="nav-item">
-            <a class="nav-link collapsed" data-bs-target="#components-nav" data-bs-toggle="collapse" href="#">
-                <i class="bi bi-menu-button-wide"></i><span>Quản Lí Sản Phẩm</span><i class="bi bi-chevron-down ms-auto"></i>
-            </a>
-            <ul id="components-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-                <li>
-                    <a href="/SanPhamChiTiet">
-                        <i class="bi bi-circle"></i><span>Tổng Quan Danh Sách Sản Phẩm Chi Tiết</span>
-                    </a>
-                </li>
-                <li>
-                        <a href="/SanPham/GetAllSP">
-                            <i class="bi bi-circle"></i><span>Danh Sách Sản Phẩm</span>
-                        </a>
-                </li>
-              
-                <li>
-                    <a href="/ChatLieu">
-                        <i class="bi bi-circle"></i><span>Danh Sách Chất Liệu</span>
-                    </a>
-                </li>
-               
-                <li>
-                    <a href="/Loai/GetAllLoai">
-                        <i class="bi bi-circle"></i><span>Danh Sách Loại</span>
-                    </a>
-
-                </li>
-                <li>
-                    <a href="/ThuongHieu/GetAllTH">
-                        <i class="bi bi-circle"></i><span>Danh Sách Thương Hiệu</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/MauSac/GetAll">
-                        <i class="bi bi-circle"></i><span>Danh Sách Màu Sắc</span>
-                    </a>
-
-                </li>
-                <li>
-                    <a href="/XuatXu/GetAllXuatXu">
-                        <i class="bi bi-circle"></i><span>Danh Sách Xuất Xứ</span>
-                    </a>
-                </li>
-            </ul>
-        </li><!-- End QLSPCT Nav -->
-
-
-        <li class="nav-item">
-            <a class="nav-link collapsed" href="/Voucher">
-                <i class="bi bi-menu-button-wide"></i><span>Quản lí Voucher</span>@* <i class="bi bi-chevron-down ms-auto"></i> *@
-            </a>
-        </li><!-- End Voucher Nav -->
-
-
-        <li class="nav-item">
-            <a class="nav-link collapsed"  href="/QuanLyTaiKhoanNhanVien">
-                <i class="bi bi-menu-button-wide"></i><span>Danh Sách Nhân Viên</span>@* <i class="bi bi-chevron-down ms-auto"></i> *@
-            </a>
-        </li><!-- End NhanVien Nav -->
-
-        <li class="nav-item">
-            <a class="nav-link collapsed" data-bs-target="#charts-nav" data-bs-toggle="collapse" href="#">
-                <i class="bi bi-bar-chart"></i><span>Thống Kê</span><i class="bi bi-chevron-down ms-auto"></i>
-            </a>
-            <ul id="charts-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-                <li>
-                    <a asp-controller="ThongKe" asp-action="Index">
-                        <i class="bi bi-circle"></i><span>Thống kê doanh thu</span>
-                    </a>
-                </li>
-                <li>
-                    <a asp-controller="ThongKe" asp-action="IndexMain">
-                        <i class="bi bi-circle"></i><span>Thống kê sản phẩm</span>
-                    </a>
-                </li>
-            </ul>
-        </li><!-- End ThongKe Nav -->
-
-        <li class="nav-item">
-            <a class="nav-link collapsed" data-bs-target="#forms-nav" href="/KhuyenMai">
-                <i class="fas fa-percent"></i><span>Khuyến Mại</span>
-            </a>
-        </li><!-- End Khuyến Mại Nav -->
-
-
-        <li class="nav-item">
-            <a class="nav-link collapsed" data-bs-target="#forms-nav" href="/KhuyenMaiChiTiet">
-                <i class=" fas fa-tags"></i><span>Sản Phẩm Khuyến Mại</span>
-            </a>
-        </li><!-- End Sản Phẩm Khuyến Mại Nav -->
-
-
-        <li class="nav-item">
-            <a class="nav-link collapsed" data-bs-target="#forms-nav" href="/HoaDon/DanhSachHoaDon">
-                <i class="fas fa-file-invoice"></i><span>Quản Lí Hóa Đơn</span>
-            </a>
-        </li><!-- End Quản Lí Hóa Đơn Nav -->
-
-        <li class="nav-item">
-            <a class="nav-link collapsed" data-bs-target="#forms-nav" href="/HoaDon/DanhSachPhanTrangThai">
-                <i class="fas fa-truck"></i><span>Quản Lí Trạng Thái Giao Hàng</span>
-            </a>
-        </li><!-- End Quản Lí Trạng Thái Giao Hàng Nav -->
-
-    </ul>
+    <div class="sidebar-bottom-card">
+        <span class="sidebar-bottom-icon"><i class="bi bi-shield-check"></i></span>
+        <div><strong>Không gian quản trị</strong><small>Quyền: @accessRole</small></div>
+    </div>
 }
-@* </aside><!-- End Sidebar--> *@

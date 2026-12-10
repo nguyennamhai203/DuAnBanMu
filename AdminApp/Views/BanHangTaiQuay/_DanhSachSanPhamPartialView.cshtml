@@ -3,27 +3,23 @@
 
 @foreach (var item in Model)
 {
-    <div class="col-6">
-        <div class="card" style="width: 15rem;">
+    <div class="col-6 col-md-6 col-xl-4 pos-product-col">
+        <article class="card pos-product-card h-100">
             <div class="card-body">
-                <h5 class="card-title"> </h5>
-                <div style="height:200px;width:200px">
-                    <img src="@Configuration.GetSection("UrlApiAdmin").Value@Url.Content(item.AnhThuNhat)" class="card-img-top" alt="..." style="height:200px;width:200px">
+                <div class="pos-product-image">
+                    <img src="@Configuration.GetSection("UrlApiAdmin").Value@Url.Content(item.AnhThuNhat)" class="card-img-top" alt="@item.TenSanPham" loading="lazy">
                 </div>
-                <p class="card-text">
-                    <div style="height:30px">
-                        <span>@item.TenSanPham/@item.TenMauSac/@item.TenThuongHieu</span>
-                    </div>
-                    <br />
-                    <span>Mã: @item.MaSanPham</span>
-                    <br />
-                    <strong style="color: red;">
+                <div class="card-text pos-product-info">
+                    <div class="pos-product-name">@item.TenSanPham</div>
+                    <div class="pos-product-meta">@item.TenMauSac · @item.TenThuongHieu</div>
+                    <span class="pos-product-code">Mã: @item.MaSanPham</span>
+                    <strong class="pos-product-price">
                         Giá: @string.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C0}", @item.GiaBan)
                     </strong>
                     @{
                         if (item.GiaBan != item.GiaThucTe)
                         {
-                            <span style="color: gray;">
+                            <span class="pos-product-old-price">
                                 Giá:<strike>@string.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C0}", @item.GiaThucTe)</strike><br>
                             </span>
                         }
@@ -35,7 +31,7 @@
                    <br>
                     @{
 
-                        <span>Số lượng:</span>
+                        <span class="pos-stock-label">Tồn kho:</span>
                         if (item.SoLuongTon > 0)
                         {
                             <span id="@item.Id">@item.SoLuongTon</span>
@@ -44,19 +40,18 @@
                         {
                             <span id="@item.Id">Hết Hàng</span>
                         }
-                        <button onclick="add('@item.Id')" class="btn btn-success" style="float: right;"> Add </button>
+                        <button type="button" onclick="add('@item.Id')" class="btn btn-primary pos-add-button" @(item.SoLuongTon <= 0 ? "disabled" : "")><i class="bi bi-plus-lg"></i> Thêm</button>
                     }
-                </p>
+                </div>
             </div>
-        </div>
+        </article>
     </div>
 
 }
 <script>
     // var isAdding = false;
     function add(id) {
-        debugger
-        var element = document.getElementById(id);
+                var element = document.getElementById(id);
         if (isAdding) {
             return;
         }

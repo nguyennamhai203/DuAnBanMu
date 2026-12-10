@@ -1,7 +1,6 @@
 ﻿using AdminApp.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using Shop_Models.Dto;
@@ -15,6 +14,13 @@ namespace AdminApp.Controllers
 {
     public class ThongKeController : Controller
     {
+        private readonly IHttpClientFactory _httpClientFactory;
+
+        public ThongKeController(IHttpClientFactory httpClientFactory)
+        {
+            _httpClientFactory = httpClientFactory;
+        }
+
         public async Task<IActionResult> ExportToExcel()
         {
             // Check if ViewData.Model is not null and is of the correct type
@@ -72,8 +78,8 @@ namespace AdminApp.Controllers
         public async Task<IActionResult> Index()
         {
             // Để call được API thì chúng ta cần lấy được URL request
-            string requestURL = "https://localhost:7050/Get-All-HoaDon";
-            var httpClient = new HttpClient();
+            string requestURL = "/Get-All-HoaDon";
+            var httpClient = _httpClientFactory.CreateClient("BeHat");
             var response = await httpClient.GetAsync(requestURL); // lấy response
             // Đọc từ response chuỗi Json là kết quả của phép trả về
             string apiData = await response.Content.ReadAsStringAsync();
@@ -85,8 +91,8 @@ namespace AdminApp.Controllers
         public async Task<IActionResult> IndexMain()
         {
             // Để call được API thì chúng ta cần lấy được URL request
-            string requestURL = "https://localhost:7050/api/ChiTietSanPham/GetAllDto";
-            var httpClient = new HttpClient();
+            string requestURL = "/api/ChiTietSanPham/GetAllDto";
+            var httpClient = _httpClientFactory.CreateClient("BeHat");
             var response = await httpClient.GetAsync(requestURL); // lấy response
             // Đọc từ response chuỗi Json là kết quả của phép trả về
             string apiData = await response.Content.ReadAsStringAsync();
@@ -100,7 +106,7 @@ namespace AdminApp.Controllers
         {
             string requestURL =
                 $"api";
-            var httpClient = new HttpClient();
+            var httpClient = _httpClientFactory.CreateClient("BeHat");
             var response = await httpClient.GetAsync(requestURL); // lấy response
             // Đọc từ response chuỗi Json là kết quả của phép trả về
             string apiData = await response.Content.ReadAsStringAsync();
@@ -129,7 +135,7 @@ namespace AdminApp.Controllers
                 // Cách dùng obj
                 string requestURL =
                     $"api"; // truyền bằng object
-                var httpClient = new HttpClient();
+                var httpClient = _httpClientFactory.CreateClient("BeHat");
                 var obj = JsonConvert.SerializeObject(tk);
                 var response = await httpClient.PostAsJsonAsync(requestURL, tk); // lấy response
                                                                                  // Đọc từ response chuỗi Json là kết quả của phép trả về
@@ -154,7 +160,7 @@ namespace AdminApp.Controllers
                 @$"api" +
                 $"&Ngay={tk.Ngay}&Thang={tk.Thang}" +
                 $"&Nam={tk.Nam}";
-            var httpClient = new HttpClient();
+            var httpClient = _httpClientFactory.CreateClient("BeHat");
             var response = await httpClient.GetAsync(requestURL); // lấy response
             // Đọc từ response chuỗi Json là kết quả của phép trả về
             string apiData = await response.Content.ReadAsStringAsync();
@@ -200,7 +206,7 @@ namespace AdminApp.Controllers
             {
                 string requestURL =
                 $"api";
-                var httpClient = new HttpClient();
+                var httpClient = _httpClientFactory.CreateClient("BeHat");
                 var response = await httpClient.GetAsync(requestURL); // lấy response
                                                                       // Đọc từ response chuỗi Json là kết quả của phép trả về
                 string apiData = await response.Content.ReadAsStringAsync();

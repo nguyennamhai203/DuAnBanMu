@@ -46,7 +46,7 @@
                     <span> Trạng Thái</span>
                 </label>
                 <div class="d-flex align-items-center">
-                    <i class="fas fa-trademark mr-1"></i>
+                    <i class="fas fa-trademark me-1"></i>
                     <select id="idstauts" class="select2-active w-100" onchange="timKiem()">
                         <option value="">Trạng Thái</option>
                         <option value="1">Được Áp Dụng Sale</option>
@@ -60,7 +60,7 @@
                     <span> Thương hiệu</span>
                 </label>
                 <div class="d-flex align-items-center">
-                    <i class="fas fa-trademark mr-1"></i>
+                    <i class="fas fa-trademark me-1"></i>
                     <select id="idThuongHieu" class="select2-active w-100" onchange="timKiem()">
                         <option>Chọn Thương Hiệu</option>
                         @foreach (var t in (List<ThuongHieu>)ViewBag.GetThuongHieu)
@@ -74,7 +74,7 @@
             <div class="col-4" style="margin-top: 10px" id="loaigiay">
                 <label class="font-weight-semibold">Loại giầy</label>
                 <div class="d-flex align-items-center">
-                    <i class="fab fa-magento mr-1"></i>
+                    <i class="fab fa-magento me-1"></i>
                     @*  <select id="idLoaiGiay" class="select2-active w-100" onchange="timKiem()">
                     <option value="">Loại giày</option>
                     @foreach (var item in (SelectList)ViewData["IdLoaiGiay"]!)
@@ -96,7 +96,7 @@
             <div class="col-4" style="margin-top: 10px" id="mausac">
                 <label class="font-weight-semibold">Màu Sắc</label>
                 <div class="d-flex align-items-center">
-                    <i class="fas fa-palette mr-1"></i>
+                    <i class="fas fa-palette me-1"></i>
                     @*     <select id="idMauSac" class="select2-active w-100" onchange="timKiem()">
                     <option value="">Màu sắc</option>
                     @foreach (var item in (SelectList)ViewData["IdMauSac"]!)

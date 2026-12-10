@@ -4,8 +4,6 @@
     ViewData["Title"] = "Danh sách sản phẩm yêu thích";
 }
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/themify-icons/0.1.2/css/themify-icons.css" rel="stylesheet"> <!-- Add this for the heart icon -->
 
 <style>
@@ -84,7 +82,7 @@
 
                             <td>@(item.TrangThaiKhuyenMai == 2 ? "Đang Khuyến mãi" : "Chưa Được áp dụng khuyến mại khuyến mãi")</td>
                             <td>
-                                @* <a href="@Url.Action("AddProductToCart", "Cart", new { codeProductDetail = item.MaSanPham,soluong=1 })" class="btn btn-primary btn-sm mr-2">Thêm Vào Giỏ Hàng</a> *@
+                                @* <a href="@Url.Action("AddProductToCart", "Cart", new { codeProductDetail = item.MaSanPham,soluong=1 })" class="btn btn-primary btn-sm me-2">Thêm Vào Giỏ Hàng</a> *@
                                 <button href="#" class="class=" btn btn-primary" onclick="addToCartBtn('@item.MaSanPham')">
 
                                     

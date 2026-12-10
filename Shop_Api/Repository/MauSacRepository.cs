@@ -1,5 +1,4 @@
 ﻿using Shop_Models.Entities;
-using System.Data.Entity;
 using Shop_Api.Repository.IRepository;
 using Shop_Api.AppDbContext;
 using Shop_Models.Dto;

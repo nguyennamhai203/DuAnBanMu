@@ -7,7 +7,7 @@ namespace Shop_Api.Repository.IRepository
     public interface IAccountRepository
     {
         public Task<IdentityResult> SignUpAsync(SignUpDto model);
-        public Task<ProfileOfUserDto> FindProfileOfUser(string userName);
+        public Task<ProfileOfUserDto?> FindProfileOfUser(string userName);
         public Task<ResponseDto> CapNhatMatKhau(DoiMatKhauDto obj);
         public Task<ResponseDto> CapNhatSDTDiaChi(userSDTDiaChi obj);
         public Task<ResponseDto> SignUpNhanVienAsync(SignUpDto model);

@@ -5,6 +5,7 @@ using Shop_Models.Entities;
 using Shop_Models.ViewModels.VNPay;
 using System.Net.Http;
 using System.Text;
+using WebApp.Models;
 using WebApp.Services;
 using WebApp.Services.IServices;
 
@@ -29,7 +30,7 @@ namespace WebApp.Controllers
         {
             var httpclient = _httpClientFactory.CreateClient("BeHat");
 
-            HttpResponseMessage responseVoucher = await httpclient.GetAsync($"https://localhost:7050/api/Voucher/GetAll");
+            HttpResponseMessage responseVoucher = await httpclient.GetAsync($"/api/Voucher/GetAll");
 
             if (responseVoucher.IsSuccessStatusCode)
             {
@@ -55,7 +56,7 @@ namespace WebApp.Controllers
                 foreach (var product in Cart)
                 {
                     string codeProductDetail = product.MaSPCT;
-                    HttpResponseMessage response = await httpclient.GetAsync($"https://localhost:7050/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail}&status=1");
+                    HttpResponseMessage response = await httpclient.GetAsync($"/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail}&status=1");
                     var resultString = await response.Content.ReadAsStringAsync();
                     var productDetail = JsonConvert.DeserializeObject<List<SanPhamChiTietDto>>(resultString.ToString()).FirstOrDefault();
 
@@ -84,7 +85,7 @@ namespace WebApp.Controllers
 
             var userName = HttpContext.Session.GetString("username");
 
-            HttpResponseMessage responseVoucher = await httpclient.GetAsync($"https://localhost:7050/api/Voucher/GetAll");
+            HttpResponseMessage responseVoucher = await httpclient.GetAsync($"/api/Voucher/GetAll");
 
             if (responseVoucher.IsSuccessStatusCode)
             {
@@ -110,7 +111,7 @@ namespace WebApp.Controllers
                 foreach (var product in Cart)
                 {
                     string codeProductDetail = product.MaSPCT;
-                    HttpResponseMessage response = await httpclient.GetAsync($"https://localhost:7050/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail}&status=1");
+                    HttpResponseMessage response = await httpclient.GetAsync($"/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail}&status=1");
                     var resultString = await response.Content.ReadAsStringAsync();
                     var productDetail = JsonConvert.DeserializeObject<List<SanPhamChiTietDto>>(resultString.ToString()).FirstOrDefault();
 
@@ -142,7 +143,7 @@ namespace WebApp.Controllers
             }
             else soluong = soluong.Value;
             //var client2 = _httpClientFactory.CreateClient("BeHat");
-            //HttpResponseMessage response2 = await client2.GetAsync($"https://localhost:7050/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail}&status=1");
+            //HttpResponseMessage response2 = await client2.GetAsync($"/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail}&status=1");
             //var resultString2 = await response2.Content.ReadAsStringAsync();
             //var product2 = JsonConvert.DeserializeObject<List<SanPhamChiTietDto>>(resultString2.ToString()).FirstOrDefault(x => x.MaSanPhamChiTiet == codeProductDetail);
 
@@ -153,7 +154,7 @@ namespace WebApp.Controllers
             if (!string.IsNullOrEmpty(userName))
             {
 
-                var apiUrl = $"https://localhost:7050/api/GioHang/add-gio-hang?userName={userName}&codeProductDetail={codeProductDetail}&soluong={soluong}";
+                var apiUrl = $"/api/GioHang/add-gio-hang?userName={userName}&codeProductDetail={codeProductDetail}&soluong={soluong}";
                 var httpclient = _httpClientFactory.CreateClient("BeHat");
                 var respone = await httpclient.GetAsync(apiUrl);
 
@@ -177,7 +178,7 @@ namespace WebApp.Controllers
             {
                 using (var client = _httpClientFactory.CreateClient("BeHat"))
                 {
-                    HttpResponseMessage response = await client.GetAsync($"https://localhost:7050/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail}&status=1");
+                    HttpResponseMessage response = await client.GetAsync($"/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail}&status=1");
                     var resultString = await response.Content.ReadAsStringAsync();
                     //var resultResponse = JsonConvert.DeserializeObject<ResponseDto>(resultString);
                     var product = JsonConvert.DeserializeObject<List<SanPhamChiTietDto>>(resultString.ToString()).FirstOrDefault(x => x.MaSanPhamChiTiet == codeProductDetail);
@@ -281,7 +282,7 @@ namespace WebApp.Controllers
                 if (userName == null)
                 {
                     // Get product details from the API
-                    HttpResponseMessage response = await client.GetAsync($"https://localhost:7050/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail2}&status=1");
+                    HttpResponseMessage response = await client.GetAsync($"/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail2}&status=1");
                     if (response.IsSuccessStatusCode)
                     {
                         var resultString = await response.Content.ReadAsStringAsync();
@@ -339,7 +340,7 @@ namespace WebApp.Controllers
                 if (userName == null)
                 {
                     // Get product details from the API
-                    HttpResponseMessage response = await client.GetAsync($"https://localhost:7050/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail2}&status=1");
+                    HttpResponseMessage response = await client.GetAsync($"/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail2}&status=1");
                     if (response.IsSuccessStatusCode)
                     {
                         var resultString = await response.Content.ReadAsStringAsync();
@@ -403,7 +404,7 @@ namespace WebApp.Controllers
                 if (user == null)
                 {
                     // Get product details from the API
-                    HttpResponseMessage response = await client.GetAsync($"https://localhost:7050/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail2}&status=1");
+                    HttpResponseMessage response = await client.GetAsync($"/api/ChiTietSanPham/PGetProductDetail?codeProductDetail={codeProductDetail2}&status=1");
                     if (response.IsSuccessStatusCode)
                     {
                         var resultString = await response.Content.ReadAsStringAsync();
@@ -474,14 +475,32 @@ namespace WebApp.Controllers
         {
             try
             {
+                if (request == null)
+                {
+                    TempData["Message"] = "Thông tin đơn hàng không hợp lệ.";
+                    return RedirectToAction("PaymentFail");
+                }
+
                 using (var client = _httpClientFactory.CreateClient("BeHat"))
                 {
                     request.CartItem = new List<GioHangChiTietViewModel>();
                     request.Usename = HttpContext.Session.GetString("username");
                     var cartSession = SessionService.GetObjFromSession(HttpContext.Session, "Cart");
+                    if (cartSession.Count == 0)
+                    {
+                        TempData["Message"] = "Giỏ hàng đang trống hoặc đã hết phiên làm việc.";
+                        return RedirectToAction("PaymentFail");
+                    }
+
                     SessionService.SetObjToSession(HttpContext.Session, "PaymentRequest", request);
                     if (request.MaPTTT == "VNPay")
                     {
+                        if (request.Payment <= 0)
+                        {
+                            TempData["Message"] = "Số tiền thanh toán không hợp lệ.";
+                            return RedirectToAction("PaymentFail");
+                        }
+
                         var vnPayModel = new VNPaymentRequestModel()
                         {
                             Amount = (double)request.Payment,
@@ -517,10 +536,13 @@ namespace WebApp.Controllers
                     return View();
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-
-                return View("Error");
+                _logger.LogError(ex, "Lỗi khi tạo hóa đơn hoặc khởi tạo thanh toán VNPay.");
+                return View("Error", new ErrorViewModel
+                {
+                    RequestId = HttpContext.TraceIdentifier
+                });
             }
         }
         public IActionResult PaymentFail()
@@ -544,9 +566,17 @@ namespace WebApp.Controllers
 
             if (responseVNPay == null || responseVNPay.VnPayResponseCode != "00")
             {
-                TempData["Message"] = $"Loi thanh toan VnPay:{responseVNPay.VnPayResponseCode}";
+                TempData["Message"] = $"Lỗi thanh toán VNPay: {responseVNPay?.VnPayResponseCode ?? "Không nhận được phản hồi hợp lệ"}";
                 return RedirectToAction("PaymentFail");
             }
+
+            if (request == null || cartSession.Count == 0)
+            {
+                TempData["Message"] = "Phiên thanh toán đã hết hạn. Vui lòng tạo lại đơn hàng.";
+                return RedirectToAction("PaymentFail");
+            }
+
+            request.CartItem ??= new List<GioHangChiTietViewModel>();
             //return View();
             var invoiceCode = "";/*= deserHoaDon.MaHoaDon;*/
             using (var client = _httpClientFactory.CreateClient("BeHat"))

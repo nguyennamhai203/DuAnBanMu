@@ -9,19 +9,20 @@ namespace AdminApp.Controllers
 {
     public class SanPhamController : Controller
     {
-        private readonly HttpClient httpClient;
-        public SanPhamController(HttpClient httpClient)
+        private readonly HttpClient _httpClient;
+
+        public SanPhamController(IHttpClientFactory _httpClientFactory)
         {
-            this.httpClient = httpClient;
+            _httpClient = _httpClientFactory.CreateClient("BeHat");
         }
 
         public async Task<IActionResult> GetAllSP()
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-            var sp = JsonConvert.DeserializeObject<List<SanPham>>(await (await httpClient.GetAsync("https://localhost:7050/api/SanPham/GetAll")).Content.ReadAsStringAsync());
+            var sp = JsonConvert.DeserializeObject<List<SanPham>>(await (await _httpClient.GetAsync("/api/SanPham/GetAll")).Content.ReadAsStringAsync());
             return View(sp);
         }
             else
@@ -34,10 +35,10 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
             // Make the HTTP GET request
-                var response = await httpClient.GetAsync($"https://localhost:7050/api/SanPham/{id}");
+                var response = await _httpClient.GetAsync($"/api/SanPham/{id}");
 
                 // Check if the request was successful
                 if (!response.IsSuccessStatusCode)
@@ -74,7 +75,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
             return View();
         }
@@ -89,7 +90,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
             // Serialize the Loai object to JSON
             var jsonContent = JsonConvert.SerializeObject(sanPham);
@@ -98,7 +99,7 @@ namespace AdminApp.Controllers
             var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
             // Send the POST request with the content
-            var response = await httpClient.PostAsync("https://localhost:7050/api/SanPham/CreateAsync", content);
+            var response = await _httpClient.PostAsync("/api/SanPham/CreateAsync", content);
 
             if (response.IsSuccessStatusCode)
             {
@@ -120,9 +121,9 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var response = await httpClient.DeleteAsync($"https://localhost:7050/api/SanPham/DeleteAsync?Id={id}");
+                var response = await _httpClient.DeleteAsync($"/api/SanPham/DeleteAsync?Id={id}");
 
                 if (response.IsSuccessStatusCode)
                 {
@@ -153,10 +154,10 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
             // Corrected URL with a slash before the Id
-            var response = await httpClient.GetAsync($"https://localhost:7050/api/SanPham/{Id}");
+            var response = await _httpClient.GetAsync($"/api/SanPham/{Id}");
 
             if (response.IsSuccessStatusCode)
             {
@@ -190,36 +191,26 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 if (sanpham == null)
                 {
                     return BadRequest("Dữ liệu sản phẩm không hợp lệ");
                 }
 
-                using (var client = new HttpClient())
+                _httpClient.DefaultRequestHeaders.Accept.Clear();
+                _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+                var content = new StringContent(JsonConvert.SerializeObject(sanpham), Encoding.UTF8, "application/json");
+                var response = await _httpClient.PutAsync("/api/SanPham/UpdateAsync", content);
+
+                if (response.IsSuccessStatusCode)
                 {
-                    client.BaseAddress = new Uri("https://localhost:7050/api/SanPham/");
-                    client.DefaultRequestHeaders.Accept.Clear();
-                    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-                    var jsonContent = JsonConvert.SerializeObject(sanpham);
-                    var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-
-                    // Gửi yêu cầu PUT đến API
-                    var response = await client.PutAsync($"UpdateAsync", content);
-
-                    // Xử lý phản hồi từ API
-                    if (response.IsSuccessStatusCode)
-                    {
-                        return RedirectToAction("GetAllSP");
-                    }
-                    else
-                    {
-                        var responseContent = await response.Content.ReadAsStringAsync();
-                        return BadRequest(responseContent);
-                    }
+                    return RedirectToAction("GetAllSP");
                 }
+
+                var responseContent = await response.Content.ReadAsStringAsync();
+                return BadRequest(responseContent);
             }
             else
             {

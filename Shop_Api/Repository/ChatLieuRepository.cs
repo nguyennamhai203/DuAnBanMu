@@ -1,8 +1,8 @@
-﻿using Shop_Api.AppDbContext;
+using Microsoft.EntityFrameworkCore;
+using Shop_Api.AppDbContext;
 using Shop_Api.Repository.IRepository;
 using Shop_Models.Dto;
 using Shop_Models.Entities;
-using System.Data.Entity;
 
 namespace Shop_Api.Repository
 {
@@ -17,17 +17,33 @@ namespace Shop_Api.Repository
 
         public async Task<ResponseDto> CreateAsync(ChatLieu model)
         {
-            var checkMa = _dbContext.ChatLieus.Any(x => x.MaChatLieu == model.MaChatLieu);
-            if (model == null || checkMa == true)
+            if (model == null || string.IsNullOrWhiteSpace(model.MaChatLieu) ||
+                string.IsNullOrWhiteSpace(model.TenChatLieu))
             {
                 return new ResponseDto
                 {
                     Content = null,
                     IsSuccess = false,
                     Code = 400,
-                    Message = "Trùng Mã",
+                    Message = "Mã chất liệu và tên chất liệu không được để trống.",
                 };
             }
+
+            var isDuplicate = await _dbContext.ChatLieus
+                .AnyAsync(x => x.MaChatLieu == model.MaChatLieu.Trim());
+            if (isDuplicate)
+            {
+                return new ResponseDto
+                {
+                    Content = null,
+                    IsSuccess = false,
+                    Code = 409,
+                    Message = "Mã chất liệu đã tồn tại.",
+                };
+            }
+
+            model.MaChatLieu = model.MaChatLieu.Trim();
+            model.TenChatLieu = model.TenChatLieu.Trim();
             try
             {
                 await _dbContext.ChatLieus.AddAsync(model);
@@ -54,41 +70,41 @@ namespace Shop_Api.Repository
 
         public async Task<ResponseDto> UpdateAsync(ChatLieu model, Guid id)
         {
+            if (model == null || string.IsNullOrWhiteSpace(model.MaChatLieu) ||
+                string.IsNullOrWhiteSpace(model.TenChatLieu))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Mã và tên chất liệu không được để trống." };
+            }
+
             var chatLieu = await _dbContext.ChatLieus.FindAsync(id);
             if (chatLieu == null)
             {
-                return new ResponseDto
-                {
-                    Content = null,
-                    IsSuccess = false,
-                    Code = 404,
-                    Message = "Không Tim Thấy Bản Ghi",
-                };
+                return new ResponseDto { IsSuccess = false, Code = 404, Message = "Không tìm thấy chất liệu." };
             }
+
+            var normalizedCode = model.MaChatLieu.Trim();
+            var isDuplicate = await _dbContext.ChatLieus.AnyAsync(x =>
+                x.Guid != id && x.MaChatLieu == normalizedCode);
+            if (isDuplicate)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 409, Message = "Mã chất liệu đã được sử dụng." };
+            }
+
             try
             {
-                chatLieu.MaChatLieu = model.MaChatLieu;
-                chatLieu.TenChatLieu = model.TenChatLieu;
+                chatLieu.MaChatLieu = normalizedCode;
+                chatLieu.TenChatLieu = model.TenChatLieu.Trim();
                 chatLieu.TrangThai = model.TrangThai;
-                _dbContext.ChatLieus.Update(chatLieu);
                 await _dbContext.SaveChangesAsync();
-                return new ResponseDto
-                {
-                    Content = null,
-                    IsSuccess = true,
-                    Code = 200,
-                    Message = "Thành Công",
-                };
+                return new ResponseDto { IsSuccess = true, Code = 200, Message = "Cập nhật chất liệu thành công." };
+            }
+            catch (DbUpdateException)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 409, Message = "Không thể cập nhật chất liệu do dữ liệu đang được sử dụng." };
             }
             catch (Exception)
             {
-                return new ResponseDto
-                {
-                    Content = null,
-                    IsSuccess = false,
-                    Code = 500,
-                    Message = "Lỗi Hệ Thống",
-                };
+                return new ResponseDto { IsSuccess = false, Code = 500, Message = "Không thể cập nhật chất liệu. Vui lòng thử lại." };
             }
         }
 
@@ -131,35 +147,39 @@ namespace Shop_Api.Repository
 
         public async Task<List<ChatLieu>> GetAllAsync()
         {
-            var list = _dbContext.ChatLieus.AsQueryable();
-            return list.ToList();
+            return await _dbContext.ChatLieus
+                .AsNoTracking()
+                .ToListAsync();
         }
 
         public async Task<List<ChatLieu>> GetAsync(int? status, int page = 1)
         {
-            var list = _dbContext.ChatLieus.AsQueryable();
+            page = Math.Max(page, 1);
+            var query = _dbContext.ChatLieus.AsNoTracking();
+
             if (status.HasValue)
             {
-                list = list.Where(x => x.TrangThai == status);
+                query = query.Where(x => x.TrangThai == status.Value);
             }
 
-            #region Paging
-            list = list.Skip((page - 1) * PAGE_SIZE).Take(PAGE_SIZE);
-
-            #endregion
-
-            var result = list.Select(sp => new ChatLieu
-            {
-                MaChatLieu = sp.MaChatLieu,
-                TenChatLieu = sp.TenChatLieu,
-                TrangThai = sp.TrangThai
-            });
-            return result.ToList();
+            return await query
+                .OrderBy(x => x.TenChatLieu)
+                .Skip((page - 1) * PAGE_SIZE)
+                .Take(PAGE_SIZE)
+                .Select(x => new ChatLieu
+                {
+                    Guid = x.Guid,
+                    MaChatLieu = x.MaChatLieu,
+                    TenChatLieu = x.TenChatLieu,
+                    TrangThai = x.TrangThai
+                })
+                .ToListAsync();
         }
 
-        public async Task<ChatLieu> GetByIdAsync(Guid id)
+        public async Task<ChatLieu?> GetByIdAsync(Guid id)
         {
-            return await _dbContext.ChatLieus.FindAsync(id);
+            return await _dbContext.ChatLieus.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Guid == id);
         }
     }
 }
