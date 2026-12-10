@@ -1,84 +1,82 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@{
-    var httpContext = ViewContext.HttpContext;
-    string thongbao = httpContext.Session.GetString("ThongBao");
+﻿@{
+    Layout = null;
+    ViewData["Title"] = "Đăng nhập quản trị";
+    var message = Context.Session.GetString("ThongBao");
 }
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - BeHat Admin</title>
+    <link rel="icon" href="~/assets/img/favicon.png" />
+    <link rel="stylesheet" href="~/assets/vendor/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/assets/vendor/bootstrap-icons/bootstrap-icons.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="admin-login-page">
+    <main class="login-shell">
+        <section class="login-card shadow-sm" aria-labelledby="loginTitle">
+            <a class="login-brand" asp-controller="Home" asp-action="Login" aria-label="BeHat Admin">
+                <span class="login-brand-mark">B</span>
+                <span><strong>BeHat</strong><small>Hệ thống quản trị</small></span>
+            </a>
 
-<div class="container">
-
-    <section class="section register min-vh-100 d-flex flex-column align-items-center justify-content-center py-4">
-        <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-lg-4 col-md-6 d-flex flex-column align-items-center justify-content-center">
-
-                    <div class="d-flex justify-content-center py-4">
-                        <a href="index.html" class="logo d-flex align-items-center w-auto">
-                            <img src="~/assets/img/logo.png" alt="">
-                            <span class="d-none d-lg-block">BeHatAdmin</span>
-                        </a>
-                    </div><!-- End Logo -->
-
-                    <div class="card mb-3">
-
-                        <div class="card-body">
-
-                            <div class="pt-4 pb-2">
-                                <h5 class="card-title text-center pb-0 fs-4">Đăng nhập vào tài khoản của bạn</h5>
-                                <p class="text-center small">
-                                    Nhập tên người dùng và mật khẩu của bạn để đăng nhập
-
-                                </p>
-                            </div>
-                            <!-- Thêm phần này để hiển thị thông báo lỗi -->
-                            @if (!String.IsNullOrEmpty(thongbao))
-                            {
-                                <div class="alert alert-danger" role="alert">
-                                    @thongbao
-                                </div>
-                            }
-                            @* <form class="row g-3 needs-validation" novalidate> *@
-                            <form asp-controller="Home" asp-action="LoginWithJWT" method="post" name="login" class="container">
-
-                                <div class="col-12">
-                                    <label for="yourUsername" class="form-label">Tài Khoản</label>
-                                    <div class="input-group has-validation">
-                                        <span class="input-group-text" id="inputGroupPrepend">@* @ *@</span>
-                                        <input type="text" name="username" class="form-control" id="yourUsername" required>
-                                        <div class="invalid-feedback">Vui Lòng Nhập Tên Tài Khoản!</div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12">
-                                    <label for="yourPassword" class="form-label">Mật Khẩu</label>
-                                    <input type="password" name="password" class="form-control" id="yourPassword" required>
-                                    <div class="invalid-feedback">Vui Lòng Nhập Mật Khẩu!</div>
-                                </div>
-
-                                <div class="col-12">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="remember" value="true" id="rememberMe">
-                                        <label class="form-check-label" for="rememberMe">Remember me</label>
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <button class="btn btn-primary w-100" type="submit">Đăng Nhập</button>
-                                </div>
-                                <div class="col-12">
-                                    <p class="small mb-0">Bạn Quên Mật Khẩu?<a href="pages-register.html"> Lấy Lại Mật Khẩu</a></p>
-                                </div>
-                            </form>
-
-                        </div>
-                    </div>
-
-                  
-
-                </div>
+            <div class="mb-4">
+                <p class="login-eyebrow mb-2">KHU VỰC QUẢN TRỊ</p>
+                <h1 id="loginTitle" class="h3 fw-bold mb-2">Chào mừng trở lại</h1>
+                <p class="text-secondary mb-0">Đăng nhập bằng tài khoản quản trị hoặc nhân viên.</p>
             </div>
-        </div>
 
-    </section>
+            @if (!string.IsNullOrWhiteSpace(message))
+            {
+                <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+                    <i class="bi bi-exclamation-circle-fill mt-1"></i>
+                    <span>@message</span>
+                </div>
+            }
 
-</div>
+            <form asp-controller="Home" asp-action="LoginWithJWT" method="post">
+                <div class="mb-3">
+                    <label for="username" class="form-label fw-semibold">Tên tài khoản</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text bg-white"><i class="bi bi-person"></i></span>
+                        <input class="form-control" type="text" id="username" name="username"
+                               placeholder="Nhập tên tài khoản" autocomplete="username" required />
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label fw-semibold">Mật khẩu</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+                        <input class="form-control" type="password" id="password" name="password"
+                               placeholder="Nhập mật khẩu" autocomplete="current-password" required />
+                        <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Hiện mật khẩu">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-lg w-100" type="submit">
+                    Đăng nhập <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </form>
+
+            <p class="login-note text-center mt-4 mb-0">Chỉ tài khoản có quyền Admin hoặc Nhân viên mới được truy cập.</p>
+        </section>
+    </main>
+    <script>
+        (() => {
+            const input = document.getElementById('password');
+            const button = document.getElementById('togglePassword');
+            button?.addEventListener('click', () => {
+                const isPassword = input.type === 'password';
+                input.type = isPassword ? 'text' : 'password';
+                button.innerHTML = isPassword ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+                button.setAttribute('aria-label', isPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            });
+        })();
+    </script>
+</body>
+</html>

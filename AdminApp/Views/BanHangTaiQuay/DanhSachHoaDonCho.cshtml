@@ -8,10 +8,7 @@
     ViewData["Title"] = "Bán hàng tại quầy";
 }
 
-<body>
-    <!-- không được xóa -->
-    @* load danh sách sản phẩm *@
-</body>
+@* Khu vực hiển thị danh sách sản phẩm được nạp qua AJAX. *@
 
 <!-- Modal -->
 <div class="modal fade" id="exampleModalScrollable" data-backdrop="static">
@@ -38,8 +35,7 @@
 <script>
 
     function CapNhapLaiTien(maHD) {
-        debugger
-        $.ajax({
+                $.ajax({
             url: '/BanHangTaiQuay/CapNhapThongTinTien?maHD=' + maHD,
             type: 'GET',
             success: function (result) {
@@ -147,12 +143,12 @@
                 </div>
             </div>
             <div class="row" style="height: 400px">
-                <d@* iv class="col-3" style="padding:0">
+                @* <div class="col-3" style="padding:0">
                      <div class="card" style="width: 16rem; height: 400px;">
                      <div class="card-header" style=" line-height: 50px">
                      <div class="row">
                      <div class="col-10">Khách hàng</div><div class="col-2">
-                     <button class="btn btn-success" type="button" onclick="MoModal()" data-toggle="modal" data-target="#exampleModalCenter" style="border-radius: 20px; width: 25px; height: 25px;padding: 0px; font-size: larger;">
+                     <button class="btn btn-success" type="button" onclick="MoModal()" data-bs-toggle="modal" data-bs-target="#exampleModalCenter" style="border-radius: 20px; width: 25px; height: 25px;padding: 0px; font-size: larger;">
                      +
                      </button>
                      </div>
@@ -246,7 +242,7 @@
                                     </tr>
                                     <tr>
                                         <td></td>
-                                        <td><button class="btn btn-success" onclick="showConfirmationThanhToan()">Thanh toán</button> <button class="btn btn-danger" data-toggle="modal"  data-target="#modalHuyHoaDon">Hủy</button></td>
+                                        <td><button class="btn btn-success" onclick="showConfirmationThanhToan()">Thanh toán</button> <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#modalHuyHoaDon">Hủy</button></td>
                                     </tr>
                                 </table>
                             </div>
@@ -262,7 +258,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="exampleModalCenterTitle">Thêm khách hàng</h5>
-                <button type="button" class="close" data-dismiss="modal" onclick="KhongThem()">
+                <button type="button" class="close" data-bs-dismiss="modal" onclick="KhongThem()">
                     <i class="anticon anticon-close"></i>
                 </button>
             </div>
@@ -279,8 +275,8 @@
                 </table>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default" data-dismiss="modal" onclick="KhongThem()">Close</button>
-                <button type="button" data-dismiss="modal" onclick="ThemKhachHang()" class="btn btn-primary">Thêm</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal" onclick="KhongThem()">Close</button>
+                <button type="button" data-bs-dismiss="modal" onclick="ThemKhachHang()" class="btn btn-primary">Thêm</button>
             </div>
         </div>
     </div>
@@ -290,7 +286,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="modalHuyHoaDonTitle">Lý do hủy hóa đơn</h5>
-                <button type="button" class="close" data-dismiss="modal" onclick="KhongHuy()">
+                <button type="button" class="close" data-bs-dismiss="modal" onclick="KhongHuy()">
                     <i class="anticon anticon-close"></i>
                 </button>
             </div>
@@ -303,8 +299,8 @@
                 </table>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default" data-dismiss="modal" onclick="KhongHuy()">Close</button>
-                <button type="button" data-dismiss="modal" onclick="HuyHoaDon()" class="btn btn-primary">Hủy</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal" onclick="KhongHuy()">Close</button>
+                <button type="button" data-bs-dismiss="modal" onclick="HuyHoaDon()" class="btn btn-primary">Hủy</button>
             </div>
         </div>
     </div>
@@ -318,8 +314,8 @@
             <div class="modal-body">
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default" data-dismiss="modal">Chưa</button>
-                <button type="button" data-dismiss="modal" onclick="ThanhToan()" class="btn btn-primary">Thanh toán</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Chưa</button>
+                <button type="button" data-bs-dismiss="modal" onclick="ThanhToan()" class="btn btn-primary">Thanh toán</button>
             </div>
         </div>
     </div>
@@ -611,8 +607,7 @@
         });
     };
     function HuyHoaDon() {
-        debugger
-        if (loading) {
+                if (loading) {
             return;
         }
         loading = true;
@@ -755,8 +750,7 @@
         updateTienThua();
     }
     function suaSoLuongSanPham(idsanpham, inputElement) {
-        debugger
-        if (loading) {
+                if (loading) {
             return;
         }
         loading = true;
@@ -819,8 +813,7 @@
         if (loading) {
             return;
         }
-        debugger
-
+        
         loading = true;
         var maHoaDon = $("#tabs .ui-tabs-active a").text();
         var element = document.getElementById(idSanPham);
@@ -979,8 +972,7 @@
         $('#LyDoHuy').val("");
     }
     function showConfirmationHuyHoaDon() {
-        debugger
-        Swal.fire({
+                Swal.fire({
             title: 'Bạn chắc chắn chứ?',
             text: 'Hành động này không thể hoàn tác!',
             icon: 'warning',
@@ -1077,8 +1069,7 @@
 <script>
     var isAdding = false;
     function add(id) {
-        debugger
-        var element = document.getElementById(id);
+                var element = document.getElementById(id);
         var element2 = document.getElementById(id);
         if (isAdding) {
             return;
@@ -1220,7 +1211,6 @@
     @* <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script> *@
     <!-- Thư viện Bootstrap -->
     @* <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"> *@
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
 
 }
 

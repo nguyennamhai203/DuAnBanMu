@@ -1,11 +1,9 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.DotNet.MSIdentity.Shared;
 using Newtonsoft.Json;
 using Shop_Models.Dto;
 using Shop_Models.Entities;
 using System;
-using System.Data.Entity;
 
 namespace WebApp.Controllers
 {
@@ -20,8 +18,8 @@ namespace WebApp.Controllers
         public async Task<IActionResult> Index()
         {
             string requestURL =
-                $"https://localhost:7050/api/SanPhamYeuThich/get-spyt";
-            var httpClient = new HttpClient();
+                $"/api/SanPhamYeuThich/get-spyt";
+            var httpClient = _clientFactory.CreateClient("BeHat");
             var response = await httpClient.GetAsync(requestURL); // lấy response
             // Đọc từ response chuỗi Json là kết quả của phép trả về
             string apiData = await response.Content.ReadAsStringAsync();
@@ -46,8 +44,8 @@ namespace WebApp.Controllers
             {
 
                 /// api / SanPhamYeuThich / Nguoi - dung - xem - danh - sach - san - pham - yeu - thich ? userId = 3b82fb0f - 6626 - 4223 - 3d33 - 08dc744a1c7a
-                string requestURL = $"https://localhost:7050/api/SanPhamYeuThich/Nguoi-dung-xem-danh-sach-san-pham-yeu-thich?userId={Guid.Parse(idnguoidung)}";
-                var httpClient = new HttpClient();
+                string requestURL = $"/api/SanPhamYeuThich/Nguoi-dung-xem-danh-sach-san-pham-yeu-thich?userId={Guid.Parse(idnguoidung)}";
+                var httpClient = _clientFactory.CreateClient("BeHat");
                 var response = await httpClient.GetAsync(requestURL); // lấy response
                                                                       // Đọc từ response chuỗi Json là kết quả của phép trả về
                 string apiData = await response.Content.ReadAsStringAsync();
@@ -83,8 +81,8 @@ namespace WebApp.Controllers
                 {
                     // Cách dùng obj
                     string requestURL =
-                        $"https://localhost:7050/api/SanPhamYeuThich/Them-mot-san-pham-vao-danh-sach-yeu-thich-cua-nguoi-dung?userId={Guid.Parse(idnguoidung)}&productId={Guid.Parse(productId)}"; // truyền bằng object
-                    var httpClient = new HttpClient();
+                        $"/api/SanPhamYeuThich/Them-mot-san-pham-vao-danh-sach-yeu-thich-cua-nguoi-dung?userId={Guid.Parse(idnguoidung)}&productId={Guid.Parse(productId)}"; // truyền bằng object
+                    var httpClient = _clientFactory.CreateClient("BeHat");
                     //var obj = JsonConvert.SerializeObject(spyt);
                     var response = await httpClient.PostAsync(requestURL, null); // lấy response
                     var jsondata = await response.Content.ReadAsStringAsync();                                                           // Đọc từ response chuỗi Json là kết quả của phép trả về
@@ -120,8 +118,8 @@ namespace WebApp.Controllers
             try
             {
                 string requestURL =
-                $"https://localhost:7050/api/SanPhamYeuThich/Xoa-mot-san-pham-khoi-danh-sach-yeu-thich?id={Guid.Parse(spytId)}";
-                var httpClient = new HttpClient();
+                $"/api/SanPhamYeuThich/Xoa-mot-san-pham-khoi-danh-sach-yeu-thich?id={Guid.Parse(spytId)}";
+                var httpClient = _clientFactory.CreateClient("BeHat");
                 var response = await httpClient.GetAsync(requestURL); // lấy response
                                                                       // Đọc từ response chuỗi Json là kết quả của phép trả về
                 string apiData = await response.Content.ReadAsStringAsync();

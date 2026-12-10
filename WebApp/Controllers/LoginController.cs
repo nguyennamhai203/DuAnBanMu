@@ -2,7 +2,7 @@
 using Newtonsoft.Json;
 using Shop_Models.Dto;
 using System.Net.Http;
-using System.Security.Principal;
+using System.Net.Http.Json;
 using System.Text;
 
 namespace WebApp.Controllers
@@ -11,7 +11,7 @@ namespace WebApp.Controllers
     {
         private readonly ILogger<LoginController> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
-        Uri _url = new Uri("https://localhost:7050");
+
         public LoginController(ILogger<LoginController> logger, IHttpClientFactory httpClientFactory)
         {
             _logger = logger;
@@ -39,32 +39,39 @@ namespace WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> LoginWithJWT(string username, string password)
         {
-            LoginDto login = new LoginDto();
-            login.NameAccount = username;
-            login.Password = password;
-            if (username == null || password == null)
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
-                HttpContext.Session.SetString("ThongBao", "Vui Lòng Nhập Tài Khoản Mật Khẩu");
-                return RedirectToAction("Index", "Login");
+                HttpContext.Session.SetString("ThongBao", "Vui lòng nhập tên tài khoản và mật khẩu.");
+                return RedirectToAction(nameof(Index));
             }
-            var apiUrl = $"/api/Account/Login";
-            var httpclient = _httpClientFactory.CreateClient("BeHat");
-            var requestdata = new StringContent(JsonConvert.SerializeObject(login), Encoding.UTF8, "application/json");
-            var respone = await httpclient.PostAsync(apiUrl, requestdata);
-            var jsonRespone = await respone.Content.ReadAsStringAsync();
-            var info = JsonConvert.DeserializeObject<LoginResponseDto>(jsonRespone);
 
-            if (respone.IsSuccessStatusCode)
+            try
             {
-                var profileUser = await httpclient.GetStringAsync($"https://localhost:7050/api/Account/FindProfileOfUser?userName={username}");
-                var profileUserJson = JsonConvert.DeserializeObject<ProfileOfUserDto>(profileUser);
+                var login = new LoginDto { NameAccount = username.Trim(), Password = password };
+                var client = _httpClientFactory.CreateClient("BeHat");
+                using var response = await client.PostAsJsonAsync("api/Account/Login", login);
+                var jsonResponse = await response.Content.ReadAsStringAsync();
+                var info = JsonConvert.DeserializeObject<LoginResponseDto>(jsonResponse);
 
-                HttpContext.Session.SetString("AccessToken", jsonRespone);
-                HttpContext.Session.SetString("username", username);
+                if (!response.IsSuccessStatusCode || info?.Success != true || string.IsNullOrWhiteSpace(info.Token))
+                {
+                    HttpContext.Session.SetString("ThongBao", info?.Message ?? "Tên đăng nhập hoặc mật khẩu không chính xác.");
+                    return RedirectToAction(nameof(Index));
+                }
+
+                using var profileResponse = await client.GetAsync(
+                    $"api/Account/FindProfileOfUser?userName={Uri.EscapeDataString(username.Trim())}");
+                ProfileOfUserDto? profileUserJson = profileResponse.IsSuccessStatusCode
+                    ? await profileResponse.Content.ReadFromJsonAsync<ProfileOfUserDto>()
+                    : null;
+
+                HttpContext.Session.SetString("AccessToken", info.Token);
+                HttpContext.Session.SetString("username", username.Trim());
                 HttpContext.Session.SetString("TokenCheck", info.Token);
-                HttpContext.Session.SetString("Result", info.Role);
+                HttpContext.Session.SetString("Result", info.Role ?? string.Empty);
 
                 if (profileUserJson != null)
                 {
@@ -73,7 +80,7 @@ namespace WebApp.Controllers
                         HttpContext.Session.SetString("TenNguoiDung", profileUserJson.TenNguoiDung);
                     } 
                     
-                    if (profileUserJson.Id!= Guid.NewGuid())
+                    if (profileUserJson.Id != Guid.Empty)
                     {
                         HttpContext.Session.SetString("IdNguoiDung", profileUserJson.Id.ToString());
                     }
@@ -105,23 +112,27 @@ namespace WebApp.Controllers
                 }
 
 
+                HttpContext.Session.Remove("ThongBao");
                 return RedirectToAction("Index", "Home");
             }
-            else
+            catch (HttpRequestException ex)
             {
-
-                HttpContext.Session.SetString("ThongBao", info.Message);
-                var error = HttpContext.Session.GetString("ThongBao");
-                return RedirectToAction("Index", "Login");
+                _logger.LogError(ex, "Không thể kết nối Shop_API trong quá trình đăng nhập khách hàng.");
+                HttpContext.Session.SetString("ThongBao", "Không thể kết nối máy chủ. Vui lòng thử lại sau.");
+                return RedirectToAction(nameof(Index));
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogError(ex, "Phản hồi đăng nhập từ Shop_API không hợp lệ.");
+                HttpContext.Session.SetString("ThongBao", "Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại.");
+                return RedirectToAction(nameof(Index));
             }
         }
 
         public IActionResult LogOut()
         {
 
-            HttpContext.Session.Remove("AccessToken");
-            HttpContext.Session.Remove("UserName");
-            HttpContext.Session.Remove("username");
+            HttpContext.Session.Clear();
             return RedirectToAction("Index", "Login");
 
         }

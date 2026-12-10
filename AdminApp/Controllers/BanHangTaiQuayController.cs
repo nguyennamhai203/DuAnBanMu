@@ -21,7 +21,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 var client = _httpClientFactory.CreateClient("BeHat");
                 var url = $"/api/BanHangTaiQuay/GetAllHdTaiQuay";
@@ -667,8 +667,8 @@ namespace AdminApp.Controllers
             {
                 var client = _httpClientFactory.CreateClient("BeHat");
                 //var _ptttId = Guid.Parse(idPTTT);
-                var res = await client.PostAsync($"https://localhost:7050/AddPhuongThucThanhToanChiTietTaiQuay?IdHoaDon={idHoaDon}&IdThanhToan={idPTTT}&SoTien={soTien}&TrangThai={trangThai}", null);
-                //https://localhost:7050/AddPhuongThucThanhToanChiTietTaiQuay?IdHoaDon=6268ef68-0cf6-433a-b4db-001029fa141c&IdThanhToan=d3d58019-cf00-48f8-bb0c-0ca8365d00bf&SoTien=250000&TrangThai=1
+                var res = await client.PostAsync($"/AddPhuongThucThanhToanChiTietTaiQuay?IdHoaDon={idHoaDon}&IdThanhToan={idPTTT}&SoTien={soTien}&TrangThai={trangThai}", null);
+                ///AddPhuongThucThanhToanChiTietTaiQuay?IdHoaDon=6268ef68-0cf6-433a-b4db-001029fa141c&IdThanhToan=d3d58019-cf00-48f8-bb0c-0ca8365d00bf&SoTien=250000&TrangThai=1
 
                 if (res.IsSuccessStatusCode)
                 {

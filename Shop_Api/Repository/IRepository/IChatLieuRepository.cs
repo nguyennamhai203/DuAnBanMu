@@ -1,4 +1,4 @@
-﻿using Shop_Models.Dto;
+using Shop_Models.Dto;
 using Shop_Models.Entities;
 
 namespace Shop_Api.Repository.IRepository
@@ -10,6 +10,6 @@ namespace Shop_Api.Repository.IRepository
         public Task<ResponseDto> DeleteAsync(Guid Id);
         public Task<List<ChatLieu>> GetAllAsync();
         public Task<List<ChatLieu>> GetAsync(int? status, int page = 1);
-        public Task<ChatLieu> GetByIdAsync(Guid id);
+        public Task<ChatLieu?> GetByIdAsync(Guid id);
     }
 }

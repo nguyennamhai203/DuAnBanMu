@@ -72,9 +72,18 @@ namespace Shop_Api.Repository
             }
         }
 
-        public Task<Guid> GetByIdAsync(string name)
+        public async Task<Guid> GetByIdAsync(string name)
         {
-            throw new NotImplementedException();
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return Guid.Empty;
+            }
+
+            return await _dbContext.PhuongThucThanhToans
+                .AsNoTracking()
+                .Where(item => item.MaPTThanhToan == name.Trim() || item.TenMaPTThanhToan == name.Trim())
+                .Select(item => item.Id)
+                .FirstOrDefaultAsync();
         }
     }
-    }
+}

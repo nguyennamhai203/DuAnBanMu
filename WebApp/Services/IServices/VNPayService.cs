@@ -1,127 +1,115 @@
-﻿using Shop_Models.Heplers;
+﻿using Microsoft.AspNetCore.Http;
+using Shop_Models.Heplers;
 using Shop_Models.ViewModels.VNPay;
-using System;
-using System.Text;
+using System.Globalization;
 
-namespace WebApp.Services.IServices
+namespace WebApp.Services.IServices;
+
+public class VNPayService : IVNPayService
 {
-    public class VNPayService : IVNPayService
+    private readonly IConfiguration _configuration;
+
+    public VNPayService(IConfiguration configuration)
     {
-        private IConfiguration _config;
+        _configuration = configuration;
+    }
 
-        public VNPayService(IConfiguration config)
+    // Giữ lại method cũ để tương thích với những nơi đã gọi tên CreatePaymentUrl2.
+    public string CreatePaymentUrl2(HttpContext context, VNPaymentRequestModel model)
+        => CreatePaymentUrl(context, model);
+
+    public string CreatePaymentUrl(HttpContext context, VNPaymentRequestModel model)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(model);
+
+        var tmnCode = GetRequiredSetting("VNPay:TmnCode");
+        var hashSecret = GetRequiredSetting("VNPay:HashSecret");
+        var baseUrl = GetRequiredSetting("VNPay:BaseUrl");
+        var returnUrl = GetRequiredSetting("VNPay:PaymentBackUrl");
+
+        if (string.IsNullOrWhiteSpace(model.OrderId))
         {
-            _config = config;
+            throw new ArgumentException("Mã đơn hàng không được để trống.", nameof(model));
         }
-        public string CreatePaymentUrl2(HttpContext context, VNPaymentRequestModel model)
+
+        if (model.Amount <= 0 || double.IsNaN(model.Amount) || double.IsInfinity(model.Amount))
         {
-            var tick = DateTime.Now.ToString();
-            var vnpay = new VnPayLibrary();
-            vnpay.AddRequestData("vnp_Version", _config["VNPay:Version"]);
-            vnpay.AddRequestData("vnp_Command", _config["VNPay:Command"]);
-            vnpay.AddRequestData("vnp_TmnCode", _config["VNPay:TmnCode"]);
-            vnpay.AddRequestData("vnp_Amount", (model.Amount * 100).ToString()); //Số tiền thanh toán. Số tiền không 
-                                                                                 // mang các ký tự phân tách thập phân, phần nghìn, ký tự tiền tệ. Để gửi số tiền thanh toán là 100,000 VND
-                                                                                 // (một trăm nghìn VNĐ) thì merchant cần nhân thêm 100 lần(khử phần thập phân), sau đó gửi sang VNPAY
-                                                                                 // là: 10000000
-
-
-            //if (cboBankCode.SelectedItem != null && !string.IsNullOrEmpty(cboBankCode.SelectedItem.Value))
-            //{
-            //    vnpay.AddRequestData("vnp_BankCode", cboBankCode.SelectedItem.Value);
-            //}
-            vnpay.AddRequestData("vnp_CreateDate", model.CreatedDate.ToString("yyyyMMddHHmmss"));
-            vnpay.AddRequestData("vnp_CurrCode", _config["VNPay:VND"]);
-            vnpay.AddRequestData("vnp_IpAddr", Utils.GetIpAddress(context));
-            vnpay.AddRequestData("vnp_Locale", _config["VNPay:Locale"]);
-
-            vnpay.AddRequestData("vnp_OrderInfo", "Thanh toán cho đơn hàng:" + model.OrderId);
-            vnpay.AddRequestData("vnp_OrderType", "other"); //default value: other
-            vnpay.AddRequestData("vnp_ReturnUrl", _config["VNPay:PaymentBackUrl"]);
-
-            vnpay.AddRequestData("vnp_TxnRef", tick); // Mã tham chiếu của giao dịch tại hệ 
-                                                      //thống của merchant.Mã này là duy nhất dùng để phân biệt các đơn hàng gửi sang VNPAY.Không được
-                                                      //trùng lặp trong ngày
-
-            var returnUrl = vnpay.CreateRequestUrl(_config["VNPay:BaseUrl"], _config["VNPay:HashSecret"]);
-
-            return returnUrl;
+            throw new ArgumentOutOfRangeException(nameof(model), "Số tiền thanh toán phải lớn hơn 0.");
         }
-        public string CreatePaymentUrl(HttpContext context, VNPaymentRequestModel model)
+
+        var vnpay = new VnPayLibrary();
+        vnpay.AddRequestData("vnp_Version", _configuration["VNPay:Version"] ?? "2.1.0");
+        vnpay.AddRequestData("vnp_Command", _configuration["VNPay:Command"] ?? "pay");
+        vnpay.AddRequestData("vnp_TmnCode", tmnCode);
+        vnpay.AddRequestData(
+            "vnp_Amount",
+            ((long)Math.Round((decimal)model.Amount * 100m, 0, MidpointRounding.AwayFromZero))
+                .ToString(CultureInfo.InvariantCulture));
+        vnpay.AddRequestData("vnp_CreateDate", model.CreatedDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture));
+        vnpay.AddRequestData("vnp_CurrCode", _configuration["VNPay:CurrCode"] ?? "VND");
+        vnpay.AddRequestData("vnp_IpAddr", Utils.GetIpAddress(context));
+        vnpay.AddRequestData("vnp_Locale", _configuration["VNPay:Locale"] ?? "vn");
+        vnpay.AddRequestData("vnp_OrderInfo", string.IsNullOrWhiteSpace(model.Description)
+            ? $"Thanh toán cho đơn hàng: {model.OrderId}"
+            : model.Description);
+        vnpay.AddRequestData("vnp_OrderType", "other");
+        vnpay.AddRequestData("vnp_ReturnUrl", returnUrl);
+        vnpay.AddRequestData("vnp_TxnRef", model.OrderId);
+
+        return vnpay.CreateRequestUrl(baseUrl, hashSecret);
+    }
+
+    public VnPaymentResponseModel PaymentExcute(IQueryCollection collections)
+    {
+        ArgumentNullException.ThrowIfNull(collections);
+
+        var secureHash = collections["vnp_SecureHash"].ToString();
+        var hashSecret = _configuration["VNPay:HashSecret"];
+        if (string.IsNullOrWhiteSpace(secureHash) || string.IsNullOrWhiteSpace(hashSecret))
         {
-            var tick = DateTime.Now.Ticks.ToString();
-
-            var vnpay = new VnPayLibrary();
-            vnpay.AddRequestData("vnp_Version", _config["VnPay:Version"]);
-            vnpay.AddRequestData("vnp_Command", _config["VnPay:Command"]);
-            vnpay.AddRequestData("vnp_TmnCode", _config["VnPay:TmnCode"]);
-            vnpay.AddRequestData("vnp_Amount", ((int)model.Amount * 100).ToString()); //Số tiền thanh toán. Số tiền không mang các ký tự phân tách thập phân, phần nghìn, ký tự tiền tệ. Để gửi số tiền thanh toán là 100,000 VND (một trăm nghìn VNĐ) thì merchant cần nhân thêm 100 lần (khử phần thập phân), sau đó gửi sang VNPAY là: 10000000
-
-            vnpay.AddRequestData("vnp_CreateDate", model.CreatedDate.ToString("yyyyMMddHHmmss"));
-            vnpay.AddRequestData("vnp_CurrCode", _config["VnPay:CurrCode"]);
-            vnpay.AddRequestData("vnp_IpAddr", Utils.GetIpAddress(context));
-            vnpay.AddRequestData("vnp_Locale", _config["VnPay:Locale"]);
-
-            vnpay.AddRequestData("vnp_OrderInfo", "Thanh toán cho đơn hàng: " + model.OrderId);
-            vnpay.AddRequestData("vnp_OrderType", "other"); //default value: other
-            vnpay.AddRequestData("vnp_ReturnUrl", _config["VnPay:PaymentBackUrl"]);
-            var txnRef = model.OrderId;
-            vnpay.AddRequestData("vnp_TxnRef", txnRef); // Mã tham chiếu của giao dịch tại hệ thống của merchant. Mã này là duy nhất dùng để phân biệt các đơn hàng gửi sang VNPAY. Không được trùng lặp trong ngày
-            //vnpay.AddRequestData("vnp_TxnRef", tick); // Mã tham chiếu của giao dịch tại hệ thống của merchant. Mã này là duy nhất dùng để phân biệt các đơn hàng gửi sang VNPAY. Không được trùng lặp trong ngày
-
-            var paymentUrl = vnpay.CreateRequestUrl(_config["VnPay:BaseUrl"], _config["VnPay:HashSecret"]);
-
-            return paymentUrl;
+            return new VnPaymentResponseModel { Success = false };
         }
-        public VnPaymentResponseModel PaymentExcute(IQueryCollection collections)
+
+        var vnpay = new VnPayLibrary();
+        foreach (var (key, value) in collections)
         {
-            var vnpay = new VnPayLibrary();
-            foreach (var (key, value) in collections)
+            if (!string.IsNullOrWhiteSpace(key) && key.StartsWith("vnp_", StringComparison.Ordinal))
             {
-                if (!string.IsNullOrEmpty(key) && key.StartsWith("vnp_"))
-                {
-                    vnpay.AddResponseData(key, value.ToString());
-                }
+                vnpay.AddResponseData(key, value.ToString());
             }
-
-            var vnp_orderId = vnpay.GetResponseData("vnp_TxnRef");
-            //var vnp_orderId = "Bill" + GenerateRandomString(10);
-            var vnp_TransactionId = Convert.ToInt64(vnpay.GetResponseData("vnp_TransactionNo"));
-            var vnp_SecureHash = collections.FirstOrDefault(p => p.Key == "vnp_SecureHash").Value;
-            var vnp_ResponseCode = vnpay.GetResponseData("vnp_ResponseCode");
-            var vnp_OrderInfo = vnpay.GetResponseData("vnp_OrderInfo");
-
-            bool checkSignature = vnpay.ValidateSignature(vnp_SecureHash, _config["VNPay:HashSecret"]);
-            if (!checkSignature)
-            {
-                return new VnPaymentResponseModel { Success = false };
-
-            }
-            return new VnPaymentResponseModel
-            {
-                Success = true,
-                PaymentMethod = "VnPay",
-                OrderDescription = vnp_OrderInfo,
-                OrderId = vnp_orderId.ToString(),
-                TransactionId = vnp_TransactionId.ToString(),
-                Token = vnp_SecureHash,
-                VnPayResponseCode = vnp_ResponseCode,
-            };
         }
 
-        public static string GenerateRandomString(int length)
+        if (!vnpay.ValidateSignature(secureHash, hashSecret))
         {
-            const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-            StringBuilder randomString = new StringBuilder();
-
-            Random random = new Random();
-            for (int i = 0; i < length; i++)
-            {
-                int index = random.Next(chars.Length);
-                randomString.Append(chars[index]);
-            }
-
-            return randomString.ToString();
+            return new VnPaymentResponseModel { Success = false };
         }
+
+        var transactionId = vnpay.GetResponseData("vnp_TransactionNo");
+        var responseCode = vnpay.GetResponseData("vnp_ResponseCode");
+        var orderInfo = vnpay.GetResponseData("vnp_OrderInfo");
+        var orderId = vnpay.GetResponseData("vnp_TxnRef");
+
+        return new VnPaymentResponseModel
+        {
+            Success = responseCode == "00",
+            PaymentMethod = "VnPay",
+            OrderDescription = orderInfo,
+            OrderId = orderId,
+            TransactionId = transactionId,
+            Token = secureHash,
+            VnPayResponseCode = responseCode
+        };
+    }
+
+    private string GetRequiredSetting(string key)
+    {
+        var value = _configuration[key];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new InvalidOperationException($"Thiếu cấu hình {key}. Hãy cấu hình bằng User Secrets hoặc biến môi trường.");
+        }
+
+        return value;
     }
 }

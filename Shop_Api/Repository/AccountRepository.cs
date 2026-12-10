@@ -1,5 +1,6 @@
 ﻿using MailKit.Security;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MimeKit;
 using Shop_Api.AppDbContext;
@@ -7,47 +8,44 @@ using Shop_Api.Repository.IRepository;
 using Shop_Models.Dto;
 using Shop_Models.Entities;
 using Shop_Models.Heplers;
-using System;
-using System.Data.Entity;
 using System.IdentityModel.Tokens.Jwt;
-using System.Net;
-using System.Net.Mail;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-
-
-using MailKit.Net.Smtp;
-using MimeKit;
-using System;
-using SmtpClient = System.Net.Mail.SmtpClient;
-using Microsoft.VisualBasic;
 
 namespace Shop_Api.Repository
 {
     public class AccountRepository : IAccountRepository
     {
         private readonly UserManager<NguoiDung> _userManager;
-        private readonly SignInManager<NguoiDung> _signInManager;
         private readonly IConfiguration _configuration;
         private readonly RoleManager<ChucVu> _roleManager;
         private readonly ApplicationDbContext _context;
 
 
         public AccountRepository(UserManager<NguoiDung> userManager,
-            SignInManager<NguoiDung> signInManager, IConfiguration configuration, RoleManager<ChucVu> roleManager, ApplicationDbContext context)
+            IConfiguration configuration, RoleManager<ChucVu> roleManager, ApplicationDbContext context)
         {
             _userManager = userManager;
-            _signInManager = signInManager;
             _configuration = configuration;
             _roleManager = roleManager;
             _context = context;
         }
 
 
-        public async Task<ProfileOfUserDto> FindProfileOfUser(string userName)
+        public async Task<ProfileOfUserDto?> FindProfileOfUser(string userName)
         {
-            var user = await _userManager.FindByNameAsync(userName);
+            if (string.IsNullOrWhiteSpace(userName))
+            {
+                return null;
+            }
+
+            var user = await _userManager.FindByNameAsync(userName.Trim());
+            if (user is null)
+            {
+                return null;
+            }
 
             return new ProfileOfUserDto
             {
@@ -57,951 +55,654 @@ namespace Shop_Api.Repository
                 soDienThoai = user.SoDienThoai,
                 DiaChi = user.DiaChi,
                 Email = user.Email,
-                GioiTinh = user.GioiTinh,
+                GioiTinh = user.GioiTinh
             };
-
         }
+
 
         public async Task<ResponseDto> CapNhatMatKhau(DoiMatKhauDto obj)
         {
-            var user = await _userManager.FindByNameAsync(obj.UserName);
-            var oldPassWordVaild = await _userManager.CheckPasswordAsync(user, obj.OldPass);
-            var newPassVaild = await _userManager.CheckPasswordAsync(user, obj.NewPass);
+            if (obj is null || string.IsNullOrWhiteSpace(obj.UserName) ||
+                string.IsNullOrWhiteSpace(obj.OldPass) || string.IsNullOrWhiteSpace(obj.NewPass))
+            {
+                return new ResponseDto { IsSuccess = false, Message = "Vui lòng nhập đầy đủ thông tin.", Code = 400 };
+            }
 
             if (obj.NewPass != obj.RemindNewPass)
             {
-                return new ResponseDto
-                {
-                    Content = null,
-                    Message = "Nhắc lại mật khẩu không trùng khớp",
-                    Code = 400,
-                };
-            }
-            else if (oldPassWordVaild == false)
-            {
-                return new ResponseDto
-                {
-                    Content = null,
-                    Message = "Mật khẩu cũ sai",
-                    Code = 400,
-                };
-            }
-            else if (newPassVaild == true)
-            {
-                return new ResponseDto
-                {
-                    Content = null,
-                    Message = "Bạn Đã Nhập Mật Khẩu Cũ",
-                    Code = 400,
-                };
-            }
-            else if (oldPassWordVaild)
-            {
-                // Xác minh mật khẩu cũ
-                user.PasswordHash = _userManager.PasswordHasher.HashPassword(user, obj.NewPass);
-                var result = await _userManager.UpdateAsync(user);
-
-                if (result.Succeeded)
-                {
-                    return new ResponseDto
-                    {
-                        Content = user,
-                        Message = "Cập Nhật Thành Công",
-                        Code = 200,
-                    };
-                }
-                else
-                {
-                    return new ResponseDto
-                    {
-                        Content = null,
-                        Message = "Cập Nhật Thất Bại",
-                        Code = 400,
-                    };
-                }
-            }
-            else
-            {
-                return new ResponseDto
-                {
-                    Content = user,
-                    Message = "Mật khẩu cũ sai",
-                    Code = 500,
-                };
+                return new ResponseDto { IsSuccess = false, Message = "Mật khẩu xác nhận không trùng khớp.", Code = 400 };
             }
 
+            var user = await _userManager.FindByNameAsync(obj.UserName.Trim());
+            if (user is null)
+            {
+                return new ResponseDto { IsSuccess = false, Message = "Không tìm thấy tài khoản.", Code = 404 };
+            }
 
+            if (!await _userManager.CheckPasswordAsync(user, obj.OldPass))
+            {
+                return new ResponseDto { IsSuccess = false, Message = "Mật khẩu cũ không chính xác.", Code = 400 };
+            }
 
+            if (await _userManager.CheckPasswordAsync(user, obj.NewPass))
+            {
+                return new ResponseDto { IsSuccess = false, Message = "Mật khẩu mới phải khác mật khẩu cũ.", Code = 400 };
+            }
+
+            var result = await _userManager.ChangePasswordAsync(user, obj.OldPass, obj.NewPass);
+            return result.Succeeded
+                ? new ResponseDto { IsSuccess = true, Message = "Cập nhật mật khẩu thành công.", Code = 200 }
+                : new ResponseDto
+                {
+                    IsSuccess = false,
+                    Message = string.Join(" ", result.Errors.Select(error => error.Description)),
+                    Code = 400
+                };
         }
+
         public async Task<ResponseDto> CapNhatSDTDiaChi(userSDTDiaChi obj)
         {
-            try
-            {
-                var user = await _userManager.FindByNameAsync(obj.userName);
-
-
-                if (obj.SDT == null || obj.SDT == "" || obj.DiaChi == null || obj.DiaChi == "")
-                {
-                    return new ResponseDto
-                    {
-                        Content = null,
-                        Message = "Thiếu Thông Tin Đầu Vào!",
-                        Code = 405,
-                    };
-
-                }
-                else if (user == null) { return new ResponseDto { Message = "Không tìm thấy người dùng", Code = 405 }; }
-                else
-                {
-                    if (IsValidPhoneNumber(obj.SDT) == true)
-                    {
-                        user.SoDienThoai = obj.SDT;
-                        user.DiaChi = obj.DiaChi;
-                        var result = await _userManager.UpdateAsync(user);
-                        if (result.Succeeded)
-                        {
-                            return new ResponseDto
-                            {
-                                Content = user,
-                                Message = "Cập Nhật Thành Công",
-                                Code = 200,
-                            };
-                        }
-                        return new ResponseDto
-                        {
-                            Content = user,
-                            Message = "Cập Nhật Thất Bại",
-                            Code = 400,
-                        };
-
-                    }
-                    return new ResponseDto
-                    {
-                        Content = null,
-                        Message = "Số Điện Thoại Không Đúng Định Dạng \r " +
-                        "định dạng số điện thoại tiếng Việt (10 hoặc 11 chữ số, bắt đầu bằng 0)",
-                        Code = 400,
-                    };
-                }
-            }
-            catch
+            if (obj is null || string.IsNullOrWhiteSpace(obj.userName) ||
+                string.IsNullOrWhiteSpace(obj.SDT) || string.IsNullOrWhiteSpace(obj.DiaChi))
             {
                 return new ResponseDto
                 {
-                    Content = null,
-                    Message = "Lỗi Hệ Thống",
-                    Code = 500,
+                    IsSuccess = false,
+                    Message = "Vui lòng nhập đầy đủ tên tài khoản, số điện thoại và địa chỉ.",
+                    Code = 400
                 };
             }
+
+            if (!IsValidPhoneNumber(obj.SDT))
+            {
+                return new ResponseDto
+                {
+                    IsSuccess = false,
+                    Message = "Số điện thoại phải gồm 10 hoặc 11 chữ số và bắt đầu bằng số 0.",
+                    Code = 400
+                };
+            }
+
+            var user = await _userManager.FindByNameAsync(obj.userName.Trim());
+            if (user is null)
+            {
+                return new ResponseDto { IsSuccess = false, Message = "Không tìm thấy người dùng.", Code = 404 };
+            }
+
+            user.SoDienThoai = obj.SDT.Trim();
+            user.DiaChi = obj.DiaChi.Trim();
+            var result = await _userManager.UpdateAsync(user);
+
+            return result.Succeeded
+                ? new ResponseDto { IsSuccess = true, Content = null, Message = "Cập nhật thông tin thành công.", Code = 200 }
+                : new ResponseDto
+                {
+                    IsSuccess = false,
+                    Message = string.Join(" ", result.Errors.Select(error => error.Description)),
+                    Code = 400
+                };
         }
 
         public async Task<LoginResponseDto> LoginAsync(LoginDto model)
         {
-            if (model.NameAccount == null || model.Password == null)
+            if (model is null || string.IsNullOrWhiteSpace(model.NameAccount) || string.IsNullOrWhiteSpace(model.Password))
             {
                 return new LoginResponseDto
                 {
-                    Message = "Vui Lòng Nhập Thông Tin !",
+                    Message = "Vui lòng nhập tên tài khoản và mật khẩu.",
                     Success = false,
-                    Code = 405,
+                    Code = 400
                 };
             }
 
-            var user = await _userManager.FindByNameAsync(model.NameAccount);
-
-            var passWordVaild = await _userManager.CheckPasswordAsync(user, model.Password);
-
-            if (user == null || !passWordVaild)
+            var user = await _userManager.FindByNameAsync(model.NameAccount.Trim());
+            if (user is null || !await _userManager.CheckPasswordAsync(user, model.Password))
             {
                 return new LoginResponseDto
                 {
-                    Message = "Thông tin tài khoản không chính xác !",
+                    Message = "Thông tin tài khoản hoặc mật khẩu không chính xác.",
                     Success = false,
-                    Code = 405,
+                    Code = 401
                 };
             }
-            var authClamis = new List<Claim>
+
+            var roles = await _userManager.GetRolesAsync(user);
+            // Ưu tiên role quản trị để người có nhiều role vẫn đăng nhập đúng khu vực.
+            var role = roles.Contains("Admin", StringComparer.OrdinalIgnoreCase)
+                ? "Admin"
+                : roles.Contains("NhanVien", StringComparer.OrdinalIgnoreCase)
+                    ? "NhanVien"
+                    : roles.FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(role))
             {
-                new Claim(ClaimTypes.Name,model.NameAccount),
-                new Claim(JwtRegisteredClaimNames.Jti,Guid.NewGuid().ToString()),
+                return new LoginResponseDto
+                {
+                    Message = "Tài khoản chưa được phân quyền. Vui lòng liên hệ quản trị viên.",
+                    Success = false,
+                    Code = 403
+                };
+            }
+
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new(ClaimTypes.Name, user.UserName ?? model.NameAccount.Trim()),
+                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
-            var userRoles = await _userManager.GetRolesAsync(user);
-            string roleUser = "";
-            foreach (var role in userRoles)
-            {
-                authClamis.Add(new Claim(ClaimTypes.Role, role.ToString()));
-                roleUser = role;
-            }
+            claims.AddRange(roles.Select(userRole => new Claim(ClaimTypes.Role, userRole)));
 
-            var authenKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JWT:Secret"]));
-
-            JwtSecurityToken token = new(
+            var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JWT:Secret"]!));
+            var token = new JwtSecurityToken(
                 issuer: _configuration["JWT:ValidIssuer"],
                 audience: _configuration["JWT:ValidAudience"],
-                expires: DateTime.Now.AddMinutes(20),
-                claims: authClamis,
-                signingCredentials: new SigningCredentials(authenKey, SecurityAlgorithms.HmacSha256)
-                );
+                notBefore: DateTime.UtcNow,
+                expires: DateTime.UtcNow.AddMinutes(30),
+                claims: claims,
+                signingCredentials: new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
 
-            //return new JwtSecurityTokenHandler().WriteToken(token);
+            // Không trả đối tượng NguoiDung ra response để tránh lộ PasswordHash/SecurityStamp.
             return new LoginResponseDto
             {
                 Token = new JwtSecurityTokenHandler().WriteToken(token),
-                Result = user,
-                Role = roleUser,
+                Result = null,
+                Role = role,
                 Success = true,
                 Code = 200,
+                Message = "Đăng nhập thành công."
             };
         }
+
 
 
         public async Task<bool> CheckPass(string username, string Pass)
         {
-            var user = await _userManager.FindByNameAsync(username);
-
-            var passWordVaild = await _userManager.CheckPasswordAsync(user, Pass);
-            if (!passWordVaild == true)
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(Pass))
             {
                 return false;
             }
-            return true;
+
+            var user = await _userManager.FindByNameAsync(username.Trim());
+            return user is not null && await _userManager.CheckPasswordAsync(user, Pass);
         }
+
 
 
 
         public async Task<IdentityResult> SignUpAsync(SignUpDto model)
         {
+            if (model is null || string.IsNullOrWhiteSpace(model.UserName) ||
+                string.IsNullOrWhiteSpace(model.PassWord))
+            {
+                return IdentityResult.Failed(new IdentityError
+                {
+                    Code = "InvalidRegistrationData",
+                    Description = "Vui lòng nhập tên tài khoản và mật khẩu."
+                });
+            }
+
             var user = new NguoiDung
             {
-                MaNguoiDung = GenerateUserIdAsync(model.UserName),
-                TenNguoiDung = model.TenNguoiDung,
-                UserName = model.UserName,
-                Email = model.Email,
+                MaNguoiDung = GenerateUserCode(model.UserName),
+                TenNguoiDung = model.TenNguoiDung?.Trim(),
+                TrangThai = 1,
+                UserName = model.UserName.Trim(),
+                Email = model.Email?.Trim(),
                 SoDienThoai = model.SDT
             };
 
             var result = await _userManager.CreateAsync(user, model.PassWord);
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                // Kiểm tra role "Admin" đã tồn tại chưa
-                if (!await _roleManager.RoleExistsAsync("Admin"))
-                {
-                    // Nếu chưa tồn tại, tạo mới chức vụ "Admin"
-                    var newRole = new ChucVu
-                    {
-                        Name = "Admin",
-                        MaChucVu = "1" + Guid.NewGuid(),
-                        TenChucVu = "Quản trị viên",
-                        TrangThai = 1 // Set trạng thái mặc định cho chức vụ
-                    };
-                    await _roleManager.CreateAsync(newRole);
-                }
-
-                // Gán chức vụ "Admin" cho người dùng
-                await _userManager.AddToRoleAsync(user, "Admin");
+                return result;
             }
-            return result;
+
+            // Endpoint đăng ký công khai không bao giờ được tự cấp quyền Admin.
+            const string defaultRole = "KhachHang";
+            if (!await _roleManager.RoleExistsAsync(defaultRole))
+            {
+                var roleResult = await _roleManager.CreateAsync(new ChucVu
+                {
+                    Name = defaultRole,
+                    MaChucVu = $"KH-{Guid.NewGuid():N}",
+                    TenChucVu = "Khách hàng",
+                    TrangThai = 1
+                });
+
+                if (!roleResult.Succeeded)
+                {
+                    await _userManager.DeleteAsync(user);
+                    return roleResult;
+                }
+            }
+
+            var addRoleResult = await _userManager.AddToRoleAsync(user, defaultRole);
+            if (!addRoleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(user);
+            }
+
+            return addRoleResult;
         }
 
 
-        // Hàm tạo mã người dùng từ tên người dùng
-        private string GenerateUserIdAsync(string userName)
-        {
-            // Lấy danh sách mã người dùng hiện có
-            var existingUserIds = _context.NguoiDungs
-                                                .Where(u => u.UserName == userName)
-                                                .Select(u => u.MaNguoiDung)
-                                                .ToList();
 
-            // Tìm chỉ số duy nhất cho mã người dùng mới
-            int index = 1;
-            string userId = userName.Replace(" ", string.Empty); // Xóa khoảng trắng và ký tự đặc biệt nếu có
-            string uniqueUserId = userId;
-            while (existingUserIds.Contains(uniqueUserId))
+        private string GenerateUserCode(string userName)
+        {
+            var normalizedCode = Regex.Replace(userName.Trim(), @"[^a-zA-Z0-9_-]", string.Empty);
+            if (string.IsNullOrWhiteSpace(normalizedCode))
             {
-                uniqueUserId = $"{userId}_{index}";
-                index++;
+                normalizedCode = "USER";
             }
 
-            return uniqueUserId;
+            normalizedCode = normalizedCode.Length > 40 ? normalizedCode[..40] : normalizedCode;
+            var candidate = normalizedCode;
+            var suffix = 1;
+
+            while (_context.NguoiDungs.Any(user => user.MaNguoiDung == candidate))
+            {
+                candidate = $"{normalizedCode}_{suffix++}";
+            }
+
+            return candidate;
         }
 
         public async Task<bool> UpdateUserInfoAndSendVerificationEmail(Guid userId, UpdateUserInfoDto model, string Pass)
         {
-            var user = await _userManager.FindByIdAsync(userId.ToString());
-            var checkPass = await CheckPass(user.UserName, Pass);
-            if (user == null || checkPass == false)
+            if (model is null || string.IsNullOrWhiteSpace(Pass))
             {
-                // Không tìm thấy tài khoản hoặc sai mật khẩu
                 return false;
             }
 
-            else
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user is null || !await CheckPass(user.UserName ?? string.Empty, Pass))
             {
-
-                // Kiểm tra xem số điện thoại có đúng định dạng không
-
-                var isValidPhoneNumber = IsValidPhoneNumber(model.SDT);
-                if (!isValidPhoneNumber)
-                {
-                    // Số điện thoại không đúng định dạng
-                    return false;
-                }
-
-
-                // Update user information
-                //user.TenNguoiDung = model.TenNguoiDung;
-                //user.Email = model.Email;
-                user.SoDienThoai = model.SDT;
-                user.DiaChi = model.DiaChi;
-
-
-                var updateResult = await _userManager.UpdateAsync(user);// Lưu thay đổi cho người dùng
-                if (!updateResult.Succeeded)
-                {
-                    // Cập nhật thông tin người dùng không thành công
-                    return false;
-                }
-
+                return false;
             }
-            return true;
 
+            if (!IsValidPhoneNumber(model.SDT) || string.IsNullOrWhiteSpace(model.DiaChi))
+            {
+                return false;
+            }
 
+            user.SoDienThoai = model.SDT.Trim();
+            user.DiaChi = model.DiaChi.Trim();
+
+            var updateResult = await _userManager.UpdateAsync(user);
+            return updateResult.Succeeded;
         }
-        private bool IsValidPhoneNumber(string phoneNumber) // check số điện thoại đúng định dạng
+
+        private static bool IsValidPhoneNumber(string? phoneNumber)
         {
-            // định dạng số điện thoại tiếng Việt (10 hoặc 11 chữ số, bắt đầu bằng 0)
-            var regex = new Regex(@"^(0\d{9,10})$");
-
-            // Kiểm tra xem số điện thoại có khớp với biểu thức chính quy không
-            var res = regex.IsMatch(phoneNumber);
-            return res;
+            return !string.IsNullOrWhiteSpace(phoneNumber) &&
+                   Regex.IsMatch(phoneNumber.Trim(), @"^0\d{9,10}$");
         }
 
-
-        //For Admin
-        //public async Task<ResponseDto> SignUpNhanVienAsync(SignUpDto model)
-        //{
-
-
-
-        //    var user = new NguoiDung
-        //    {
-        //        MaNguoiDung = "1" + Guid.NewGuid(),
-        //        TenNguoiDung = model.TenNguoiDung,
-        //        UserName = model.TenNguoiDung,
-        //        Email = model.Email,
-        //        SoDienThoai = model.SDT
-        //    };
-
-        //    // Kiểm tra xem số điện thoại có đúng định dạng không
-
-        //    var isValidPhoneNumber = IsValidPhoneNumber(model.SDT);
-
-        //    if (isValidPhoneNumber==true)
-        //    {
-
-        //    }
-
-        //    var result = await _userManager.CreateAsync(user, model.PassWord);
-        //    if (result.Succeeded)
-        //    {
-        //        // Kiểm tra role "NhanVien" đã tồn tại chưa
-        //        if (!await _roleManager.RoleExistsAsync("NhanVien"))
-        //        {
-        //            // Nếu chưa tồn tại, tạo mới chức vụ "NhanVien"
-        //            var newRole = new ChucVu
-        //            {
-        //                Name = "NhanVien",
-        //                MaChucVu = "1" + Guid.NewGuid(),
-        //                TenChucVu = "Nhân Viên",
-        //                TrangThai = 1 // Set trạng thái mặc định cho chức vụ
-        //            };
-        //            await _roleManager.CreateAsync(newRole);
-        //        }
-
-        //        // Gán chức vụ "NhanVien" cho người dùng
-        //        await _userManager.AddToRoleAsync(user, "NhanVien");
-        //    }
-        //    return new ResponseDto
-        //    {
-        //        Message = "",
-        //    };
-        //}
 
         public async Task<ResponseDto> SignUpNhanVienAsync(SignUpDto model)
         {
-            //// Kiểm tra xem tên người dùng đã tồn tại chưa
-            //var existingUser = await _userManager.FindByNameAsync(model.TenNguoiDung);
-            //if (existingUser != null)
-            //{
-            //    return new ResponseDto
-            //    {
-            //        IsSuccess = false,
-            //        Code = 400,
-            //        Message = "Tên người dùng đã được sử dụng. Vui lòng chọn tên khác."
-            //    };
-            //}
+            if (model is null || string.IsNullOrWhiteSpace(model.UserName) ||
+                string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrWhiteSpace(model.PassWord))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Vui lòng nhập đầy đủ thông tin nhân viên." };
+            }
 
-            //// Kiểm tra xem email đã tồn tại chưa
-            ////existingUser = await _userManager.FindByEmailAsync(model.Email);
-            //var existingEMail = _context.NguoiDungs.FirstOrDefault(x => x.Email == model.Email);
+            if (!model.PassWord.Any(char.IsUpper) || !model.PassWord.Any(char.IsDigit) ||
+                (!model.PassWord.Any(char.IsSymbol) && !model.PassWord.Any(char.IsPunctuation)))
+            {
+                return new ResponseDto
+                {
+                    IsSuccess = false,
+                    Code = 400,
+                    Message = "Mật khẩu phải có ít nhất một chữ in hoa, một chữ số và một ký tự đặc biệt."
+                };
+            }
 
-            //if (existingEMail != null)
-            //{
-            //    return new ResponseDto
-            //    {
-            //        IsSuccess = false,
-            //        Code = 400,
-            //        Message = "Email đã được sử dụng để đăng ký. Vui lòng sử dụng email khác."
-            //    };
-            //}
+            if (!string.IsNullOrWhiteSpace(model.SDT) && !IsValidPhoneNumber(model.SDT))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Số điện thoại không hợp lệ." };
+            }
 
-            //// Kiểm tra xem số điện thoại có đúng định dạng không
-            //bool isValidPhoneNumber = IsValidPhoneNumber(model.SDT);
-            //if (!isValidPhoneNumber)
-            //{
-            //    return new ResponseDto
-            //    {
-            //        IsSuccess = false,
-            //        Code = 400,
-            //        Message = "Số điện thoại không hợp lệ."
-            //    };
-            //}
-
-            // Tiếp tục thực hiện đăng ký người dùng
             var user = new NguoiDung
             {
-                MaNguoiDung = GenerateUserIdAsync(model.TenNguoiDung),
-                TenNguoiDung = model.TenNguoiDung,
-                UserName = model.UserName,
-                Email = model.Email,
-                SoDienThoai = model.SDT,
-                DiaChi = model.DiaChi,
-                GioiTinh=model.GioiTinh,
+                MaNguoiDung = GenerateUserCode(model.UserName),
+                TenNguoiDung = model.TenNguoiDung?.Trim(),
+                UserName = model.UserName.Trim(),
+                Email = model.Email.Trim(),
+                SoDienThoai = model.SDT?.Trim(),
+                DiaChi = model.DiaChi?.Trim(),
+                GioiTinh = model.GioiTinh,
+                TrangThai = 1
             };
-            // Kiểm tra mật khẩu
-            if (!model.PassWord.Any(char.IsUpper))
+
+            var createResult = await _userManager.CreateAsync(user, model.PassWord);
+            if (!createResult.Succeeded)
             {
                 return new ResponseDto
                 {
                     IsSuccess = false,
                     Code = 400,
-                    Message = "Mật khẩu phải chứa ít nhất một ký tự in hoa."
-                };
-            }
-            if (!model.PassWord.Any(char.IsDigit))
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    Code = 400,
-                    Message = "Mật khẩu phải chứa ít nhất một chữ số."
-                };
-            }
-            if (!model.PassWord.Any(char.IsSymbol) && !model.PassWord.Any(char.IsPunctuation))
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    Code = 400,
-                    Message = "Mật khẩu phải chứa ít nhất một ký tự đặc biệt."
+                    Message = string.Join(" ", createResult.Errors.Select(error => error.Description))
                 };
             }
 
-            var result = await _userManager.CreateAsync(user, model.PassWord);
-            if (result.Succeeded)
+            if (!await _roleManager.RoleExistsAsync("NhanVien"))
             {
-                // Kiểm tra role "NhanVien" đã tồn tại chưa
-                if (!await _roleManager.RoleExistsAsync("NhanVien"))
+                var roleResult = await _roleManager.CreateAsync(new ChucVu
                 {
-                    // Nếu chưa tồn tại, tạo mới chức vụ "NhanVien"
-                    var newRole = new ChucVu
+                    Name = "NhanVien",
+                    MaChucVu = $"NV-{Guid.NewGuid():N}",
+                    TenChucVu = "Nhân viên",
+                    TrangThai = 1
+                });
+
+                if (!roleResult.Succeeded)
+                {
+                    await _userManager.DeleteAsync(user);
+                    return new ResponseDto
                     {
-                        Name = "NhanVien",
-                        MaChucVu = "1" + Guid.NewGuid(),
-                        TenChucVu = "Nhân Viên",
-                        TrangThai = 1 // Set trạng thái mặc định cho chức vụ
+                        IsSuccess = false,
+                        Code = 400,
+                        Message = string.Join(" ", roleResult.Errors.Select(error => error.Description))
                     };
-                    await _roleManager.CreateAsync(newRole);
                 }
-
-                // Gán chức vụ "NhanVien" cho người dùng
-                await _userManager.AddToRoleAsync(user, "NhanVien");
-
-                return new ResponseDto
-                {
-                    Message = "Đăng ký thành công.",
-                };
             }
-            else
+
+            var addRoleResult = await _userManager.AddToRoleAsync(user, "NhanVien");
+            if (!addRoleResult.Succeeded)
             {
+                await _userManager.DeleteAsync(user);
                 return new ResponseDto
                 {
                     IsSuccess = false,
                     Code = 400,
-                    Message = "Đăng ký không thành công. Vui lòng kiểm tra lại thông tin."
+                    Message = string.Join(" ", addRoleResult.Errors.Select(error => error.Description))
                 };
             }
+
+            return new ResponseDto { IsSuccess = true, Code = 200, Message = "Tạo tài khoản nhân viên thành công." };
         }
 
         public async Task<ResponseDto> SignUpKhacHangAsync(SignUpDto model)
         {
-            // Kiểm tra xem email đã tồn tại chưa
-            //existingUser = await _userManager.FindByEmailAsync(model.Email);
-            var existingEMail = _context.NguoiDungs.FirstOrDefault(x => x.Email == model.Email);
+            if (model is null || string.IsNullOrWhiteSpace(model.TenNguoiDung) ||
+                string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrWhiteSpace(model.UserName) ||
+                string.IsNullOrWhiteSpace(model.PassWord))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Vui lòng nhập đầy đủ thông tin đăng ký." };
+            }
 
-            if (existingEMail != null)
+            if (!string.Equals(model.PassWord, model.ConfirmPassWord, StringComparison.Ordinal))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Mật khẩu xác nhận không trùng khớp." };
+            }
+
+            if (!model.PassWord.Any(char.IsUpper) || !model.PassWord.Any(char.IsDigit) ||
+                (!model.PassWord.Any(char.IsSymbol) && !model.PassWord.Any(char.IsPunctuation)))
             {
                 return new ResponseDto
                 {
                     IsSuccess = false,
                     Code = 400,
-                    Message = "Email đã được sử dụng để đăng ký. Vui lòng sử dụng email khác."
+                    Message = "Mật khẩu phải có ít nhất một chữ in hoa, một chữ số và một ký tự đặc biệt."
                 };
             }
 
-            var existingUserName = _context.NguoiDungs.FirstOrDefault(x => x.UserName == model.UserName);
-
-            if (existingUserName != null)
+            if (!string.IsNullOrWhiteSpace(model.SDT) && !IsValidPhoneNumber(model.SDT))
             {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    Code = 400,
-                    Message = "username đã được sử dụng để đăng ký. Vui lòng sử dụng username khác."
-                };
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Số điện thoại không hợp lệ." };
             }
 
-            // Tiếp tục thực hiện đăng ký người dùng
+            if (await _userManager.FindByEmailAsync(model.Email.Trim()) is not null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Email đã được sử dụng." };
+            }
+
+            if (await _userManager.FindByNameAsync(model.UserName.Trim()) is not null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Tên tài khoản đã được sử dụng." };
+            }
+
             var user = new NguoiDung
             {
-                MaNguoiDung = GenerateUserIdAsync(model.TenNguoiDung),
-                TenNguoiDung = model.TenNguoiDung,
-                UserName = model.UserName,
-                Email = model.Email,
-                SoDienThoai = model.SDT
+                MaNguoiDung = GenerateUserCode(model.UserName),
+                TenNguoiDung = model.TenNguoiDung.Trim(),
+                UserName = model.UserName.Trim(),
+                Email = model.Email.Trim(),
+                SoDienThoai = model.SDT?.Trim(),
+                TrangThai = 1
             };
 
-
-            // Kiểm tra mật khẩu
-            if (!model.PassWord.Any(char.IsUpper))
+            var createResult = await _userManager.CreateAsync(user, model.PassWord);
+            if (!createResult.Succeeded)
             {
                 return new ResponseDto
                 {
                     IsSuccess = false,
                     Code = 400,
-                    Message = "Mật khẩu phải chứa ít nhất một ký tự in hoa."
-                };
-            }
-            if (!model.PassWord.Any(char.IsDigit))
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    Code = 400,
-                    Message = "Mật khẩu phải chứa ít nhất một chữ số."
-                };
-            }
-            if (!model.PassWord.Any(char.IsSymbol) && !model.PassWord.Any(char.IsPunctuation))
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    Code = 400,
-                    Message = "Mật khẩu phải chứa ít nhất một ký tự đặc biệt."
+                    Message = string.Join(" ", createResult.Errors.Select(error => error.Description))
                 };
             }
 
-            var result = await _userManager.CreateAsync(user, model.PassWord);
-            if (result.Succeeded)
+            if (!await _roleManager.RoleExistsAsync("KhachHang"))
             {
-                // Kiểm tra role "NhanVien" đã tồn tại chưa
-                if (!await _roleManager.RoleExistsAsync("KhachHang"))
+                var roleResult = await _roleManager.CreateAsync(new ChucVu
                 {
-                    // Nếu chưa tồn tại, tạo mới chức vụ "NhanVien"
-                    var newRole = new ChucVu
-                    {
-                        Name = "KhachHang",
-                        MaChucVu = "1" + Guid.NewGuid(),
-                        TenChucVu = "Khách Hàng",
-                        TrangThai = 1 // Set trạng thái mặc định cho chức vụ
-                    };
-                    await _roleManager.CreateAsync(newRole);
-                }
+                    Name = "KhachHang",
+                    MaChucVu = $"KH-{Guid.NewGuid():N}",
+                    TenChucVu = "Khách hàng",
+                    TrangThai = 1
+                });
 
-                // Gán chức vụ "NhanVien" cho người dùng
-                await _userManager.AddToRoleAsync(user, "KhachHang");
-
-                return new ResponseDto
+                if (!roleResult.Succeeded)
                 {
-                    IsSuccess = true,
-                    Code = 200,
-                    Message = "Đăng ký thành công.",
-                };
-            }
-            else
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    Code = 400,
-                    Message = "Đăng ký không thành công. Vui lòng kiểm tra lại thông tin."
-                };
-            }
-        }
-
-        // For Admin
-        public async Task<ResponseDto> XacNhanTaoTkChoNhanVienAsync(SignUpDto model, string maxacnhan, string emailAdmin)
-        {
-
-
-            //var user = await _userManager.FindByEmailAsync(emailAdmin);
-            var user1 = _context.NguoiDungs.FirstOrDefault(x => x.Email == emailAdmin);
-            if (user1 == null)
-            {
-                return new ResponseDto
-                {
-                    IsSuccess = false,
-                    Code = 400,
-                    Message = "Bạn không có quyền."
-                };
-            }
-
-
-            // Kiểm tra role "NhanVien" đã tồn tại chưa
-            if (!await _roleManager.RoleExistsAsync("Admin"))
-            {
-                // Nếu chưa tồn tại, tạo mới chức vụ "NhanVien"
-                var newRole = new ChucVu
-                {
-                    Name = "Admin",
-                    MaChucVu = "1" + Guid.NewGuid(),
-                    TenChucVu = "Quản trị viên",
-                    TrangThai = 1 // Set trạng thái mặc định cho chức vụ
-                };
-                await _roleManager.CreateAsync(newRole);
-            }
-
-            // Lấy danh sách những người dùng có role là "NhanVien"
-            var nhanVienRole = await _roleManager.FindByNameAsync("Admin");
-            var usersWithNhanVienRole = _userManager.GetUsersInRoleAsync(nhanVienRole.Name).Result.FirstOrDefault(x => x.Id == user1.Id);
-
-            if (usersWithNhanVienRole != null)
-            {
-                if (user1.VerificationCode == maxacnhan && user1.VerificationCodeExpiry > DateTime.Now)
-                {
-
-                    // Kiểm tra xem tên người dùng đã tồn tại chưa
-                    var existingUser = await _userManager.FindByNameAsync(model.UserName);
-                    if (existingUser != null)
-                    {
-                        return new ResponseDto
-                        {
-                            IsSuccess = false,
-                            Code = 400,
-                            Message = "Tên đăng nhập người dùng đã được sử dụng. Vui lòng nhập tên khác."
-                        };
-                    }
-
-                    // Kiểm tra xem email đã tồn tại chưa
-                    //existingUser = await _userManager.FindByEmailAsync(model.Email);
-                    var existingEMail = _context.NguoiDungs.FirstOrDefault(x => x.Email == model.Email);
-
-                    if (existingEMail != null)
-                    {
-                        return new ResponseDto
-                        {
-                            IsSuccess = false,
-                            Code = 400,
-                            Message = "Email đã được sử dụng để đăng ký. Vui lòng sử dụng email khác."
-                        };
-                    }
-
-                    // Kiểm tra xem số điện thoại có đúng định dạng không
-                    bool isValidPhoneNumber = IsValidPhoneNumber(model.SDT);
-                    if (!isValidPhoneNumber)
-                    {
-                        return new ResponseDto
-                        {
-                            IsSuccess = false,
-                            Code = 400,
-                            Message = "Số điện thoại không hợp lệ."
-                        };
-                    }
-
-
-
-
-                    var taotknhanvien = await SignUpNhanVienAsync(model);
-
-                    //if (taotknhanvien.Message== "Tên người dùng đã được sử dụng. Vui lòng chọn tên khác.")
-                    //{
-                    //    return new ResponseDto
-                    //    {
-                    //        IsSuccess = false,
-                    //        Code = 400,
-                    //        Message = "Tên người dùng đã được sử dụng. Vui lòng chọn tên khác."
-                    //    };
-                    //}
-
-                    //if (taotknhanvien.Message == "Số điện thoại không hợp lệ.")
-                    //{
-                    //    return new ResponseDto
-                    //    {
-                    //        IsSuccess = false,
-                    //        Code = 400,
-                    //        Message = "Số điện thoại không hợp lệ."
-                    //    };
-                    //} 
-
-
-                    //if (taotknhanvien.Message == "Email đã được sử dụng để đăng ký. Vui lòng sử dụng email khác.")
-                    //{
-                    //    return new ResponseDto
-                    //    {
-                    //        IsSuccess = false,
-                    //        Code = 400,
-                    //        Message = "Email đã được sử dụng để đăng ký. Vui lòng sử dụng email khác."
-                    //    };
-                    //}
-
-
-
-                    if (taotknhanvien.IsSuccess)
-                    {
-                        user1.VerificationCode = "";
-                        _context.NguoiDungs.Update(user1);
-                        await _context.SaveChangesAsync();
-                        return new ResponseDto
-                        {
-                            IsSuccess = true,
-                            Code = 200,
-                            Message = "Thành công"
-                        };
-                    }
-                    else return new ResponseDto
+                    await _userManager.DeleteAsync(user);
+                    return new ResponseDto
                     {
                         IsSuccess = false,
                         Code = 400,
-                        Message = "Không thành công !"
+                        Message = string.Join(" ", roleResult.Errors.Select(error => error.Description))
                     };
                 }
-                else return new ResponseDto
+            }
+
+            var addRoleResult = await _userManager.AddToRoleAsync(user, "KhachHang");
+            if (!addRoleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(user);
+                return new ResponseDto
                 {
                     IsSuccess = false,
                     Code = 400,
-                    Message = "Mã xác nhận đã được sử dụng hoặc đã hết hạn !"
+                    Message = string.Join(" ", addRoleResult.Errors.Select(error => error.Description))
                 };
-
             }
-            else return new ResponseDto
-            {
-                IsSuccess = false,
-                Code = 400,
-                Message = "Bạn không có quyền"
-            };
 
-
+            return new ResponseDto { IsSuccess = true, Code = 200, Message = "Đăng ký thành công." };
         }
 
+        // Chỉ Admin đã nhận mã OTP qua email mới được tạo tài khoản nhân viên.
+        public async Task<ResponseDto> XacNhanTaoTkChoNhanVienAsync(SignUpDto model, string maxacnhan, string emailAdmin)
+        {
+            if (model is null || string.IsNullOrWhiteSpace(maxacnhan) || string.IsNullOrWhiteSpace(emailAdmin))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Thông tin xác nhận không hợp lệ." };
+            }
+
+            var admin = await _userManager.FindByEmailAsync(emailAdmin.Trim());
+            if (admin is null || !await _userManager.IsInRoleAsync(admin, "Admin"))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 403, Message = "Bạn không có quyền tạo tài khoản nhân viên." };
+            }
+
+            if (string.IsNullOrWhiteSpace(admin.VerificationCode) ||
+                admin.VerificationCode != maxacnhan || admin.VerificationCodeExpiry <= DateTime.UtcNow)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Mã xác nhận không chính xác hoặc đã hết hạn." };
+            }
+
+            if (await _userManager.FindByNameAsync(model.UserName ?? string.Empty) is not null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Tên đăng nhập đã được sử dụng." };
+            }
+
+            if (!string.IsNullOrWhiteSpace(model.Email) &&
+                await _userManager.FindByEmailAsync(model.Email.Trim()) is not null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Email đã được sử dụng." };
+            }
+
+            if (!IsValidPhoneNumber(model.SDT))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Số điện thoại không hợp lệ." };
+            }
+
+            var createResult = await SignUpNhanVienAsync(model);
+            if (!createResult.IsSuccess)
+            {
+                return createResult;
+            }
+
+            admin.VerificationCode = null;
+            admin.VerificationCodeExpiry = DateTime.MinValue;
+            var updateResult = await _userManager.UpdateAsync(admin);
+            if (!updateResult.Succeeded)
+            {
+                return new ResponseDto
+                {
+                    IsSuccess = false,
+                    Code = 500,
+                    Message = "Tài khoản nhân viên đã được tạo nhưng không thể xóa mã xác nhận khỏi tài khoản Admin."
+                };
+            }
+
+            return new ResponseDto { IsSuccess = true, Code = 200, Message = "Tạo tài khoản nhân viên thành công." };
+        }
 
         public async Task<ResponseDto> QuenMk(string maxacnhan, string emailAdmin, string newPass)
         {
-
-
-            //var user = await _userManager.FindByEmailAsync(emailAdmin);
-            var user1 = _context.NguoiDungs.FirstOrDefault(x => x.Email == emailAdmin);
-
-            if (user1 != null)
+            if (string.IsNullOrWhiteSpace(maxacnhan) || string.IsNullOrWhiteSpace(emailAdmin) ||
+                string.IsNullOrWhiteSpace(newPass))
             {
-                if (user1.VerificationCode == maxacnhan && user1.VerificationCodeExpiry > DateTime.Now)
-                {
-                    user1.VerificationCode = "";
-                    _context.NguoiDungs.Update(user1);
-                    await _context.SaveChangesAsync();
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Vui lòng nhập đầy đủ thông tin." };
+            }
 
-                    user1.PasswordHash = _userManager.PasswordHasher.HashPassword(user1, newPass);
-                    var result = await _userManager.UpdateAsync(user1);
-                    return new ResponseDto
-                    {
-                        IsSuccess = true,
-                        Code = 200,
-                        Message = "Thành công"
-                    };
-                }
-                else if (user1.VerificationCode != maxacnhan)
-                {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        Code = 400,
-                        Message = "Mã xác nhận không chính xác!"
-                    };
-                }
-                else return new ResponseDto
+            var user = await _userManager.FindByEmailAsync(emailAdmin.Trim());
+            if (user is null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 404, Message = "Email chưa được liên kết với tài khoản nào." };
+            }
+
+            if (string.IsNullOrWhiteSpace(user.VerificationCode) ||
+                user.VerificationCode != maxacnhan || user.VerificationCodeExpiry <= DateTime.UtcNow)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Mã xác nhận không chính xác hoặc đã hết hạn." };
+            }
+
+            var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var resetResult = await _userManager.ResetPasswordAsync(user, resetToken, newPass);
+            if (!resetResult.Succeeded)
+            {
+                return new ResponseDto
                 {
                     IsSuccess = false,
                     Code = 400,
-                    Message = "Mã xác nhận đã được sử dụng hoặc đã hết hạn !"
+                    Message = string.Join(" ", resetResult.Errors.Select(error => error.Description))
                 };
-
             }
-            else return new ResponseDto
-            {
-                IsSuccess = false,
-                Code = 400,
-                Message = "Đổi mật khẩu không thành công. Vui lòng kiểm tra lại thông tin."
-            };
 
-
+            user.VerificationCode = null;
+            user.VerificationCodeExpiry = DateTime.MinValue;
+            var updateResult = await _userManager.UpdateAsync(user);
+            return updateResult.Succeeded
+                ? new ResponseDto { IsSuccess = true, Code = 200, Message = "Đổi mật khẩu thành công." }
+                : new ResponseDto { IsSuccess = false, Code = 500, Message = "Đổi mật khẩu thành công nhưng không thể cập nhật trạng thái mã xác nhận." };
         }
-
-        //public async Task<Task> SendEmailAsync1(/*string _fromMail,string _passFromMail,*/string _Toemail, string? subject, string message)
-        //{
-        //    subject = "Mã xác thực của bạn là:";
-        //    var mail = "sucvathk001@gmail.com";
-        //    var pw = "@Chamhet003";
-        //    var client = new SmtpClient("smtp-mail.outlook.com", 587)
-        //    {
-        //        EnableSsl = true,
-        //        Credentials = new NetworkCredential(mail, pw)
-        //    };
-        //    // Create an instance of Random class
-
-        //    var user = _context.NguoiDungs.FirstOrDefault(x => x.Email == _Toemail);
-
-        //    if (user == null)
-        //    {
-        //        return null;
-        //    }
-        //    Random random = new Random();
-
-        //    // Generate a random integer between 100000 and 999999 for the authentication code
-        //    int authenticationCode = new Random().Next(100000, 999999);
-
-        //    // Set expiration time for the authentication code (e.g., 5 minutes from now)
-        //    DateTime expirationTime = DateTime.Now.AddMinutes(10); // Set expiration time to 5 minutes from now
-        //                                                          // Lưu mã xác nhận và thời gian hết hạn vào cơ sở dữ liệu
-        //    user.VerificationCode = authenticationCode.ToString();
-        //    user.VerificationCodeExpiry = expirationTime;
-        //    _context.NguoiDungs.Update(user);
-        //     _context.SaveChanges();
-
-
-
-        //    return client.SendMailAsync(
-        //        new MailMessage(from: mail,
-        //                          to: _Toemail,
-        //                           subject,
-        //                             authenticationCode.ToString()
-        //                               ));
-        //}
-
-
-        //public async Task<Task> SendEmailAsync2(/*string _fromMail,string _passFromMail,*/string _Toemail, string? subject, string message)
-        //{
-        //    subject = "Mã xác thực của bạn là:";
-        //    var mail = "roryconal099@gmail.com"; //roryconal099@gmail.com
-        //    var pw = "@Chamhet03";
-        //    var client = new System.Net.Mail.SmtpClient("smtp-mail.outlook.com", 587)
-        //    {
-        //        EnableSsl = true,
-        //        Credentials = new NetworkCredential(mail, pw)
-        //    };
-        //    // Create an instance of Random class
-
-
-        //    Random random = new Random();
-
-        //    // Generate a random integer between 100000 and 999999 for the authentication code
-        //    int authenticationCode = new Random().Next(100000, 999999);
-
-
-
-
-
-        //    return client.SendMailAsync(
-        //        new MailMessage(from: mail,
-        //                          to: _Toemail,
-        //                           subject,
-        //                             authenticationCode.ToString()
-        //                               ));
-        //}
-
-
 
         // For Admin
         public async Task<ResponseDto> SendEmailAsync(string toEmail, string subject, string body)
         {
+            if (string.IsNullOrWhiteSpace(toEmail))
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = "Vui lòng nhập email nhận mã." };
+            }
+
+            var emailSettings = _configuration.GetSection("Email");
+            var host = emailSettings["Host"];
+            var userName = emailSettings["UserName"];
+            var password = emailSettings["Password"];
+            var senderName = emailSettings["SenderName"] ?? "BeHat";
+            var senderEmail = emailSettings["SenderEmail"];
+            if (string.IsNullOrWhiteSpace(senderEmail))
+            {
+                senderEmail = userName;
+            }
+            var port = int.TryParse(emailSettings["Port"], out var configuredPort) ? configuredPort : 587;
+
+            if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(userName) ||
+                string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(senderEmail))
+            {
+                return new ResponseDto
+                {
+                    IsSuccess = false,
+                    Code = 500,
+                    Message = "Chưa cấu hình dịch vụ gửi email. Vui lòng kiểm tra Email trong User Secrets."
+                };
+            }
+
+            var user = _context.NguoiDungs.FirstOrDefault(x => x.Email == toEmail.Trim());
+            if (user is null)
+            {
+                return new ResponseDto
+                {
+                    IsSuccess = false,
+                    Code = 404,
+                    Message = "Email chưa được liên kết với tài khoản nào."
+                };
+            }
+
+            var authenticationCode = RandomNumberGenerator.GetInt32(100000, 1_000_000).ToString();
+            user.VerificationCode = authenticationCode;
+            user.VerificationCodeExpiry = DateTime.UtcNow.AddMinutes(10);
+            await _context.SaveChangesAsync();
+
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(senderName, senderEmail));
+            message.To.Add(MailboxAddress.Parse(toEmail.Trim()));
+            message.Subject = string.IsNullOrWhiteSpace(subject) ? "Mã xác nhận BeHat" : subject;
+
+            var bodyBuilder = new BodyBuilder
+            {
+                HtmlBody = $"<p>Mã xác nhận của bạn là: <strong>{authenticationCode}</strong></p><p>Mã có hiệu lực trong 10 phút.</p>"
+            };
+            message.Body = bodyBuilder.ToMessageBody();
+
             try
             {
+                using var smtpClient = new MailKit.Net.Smtp.SmtpClient();
+                await smtpClient.ConnectAsync(host, port, SecureSocketOptions.StartTls);
+                await smtpClient.AuthenticateAsync(userName, password);
+                await smtpClient.SendAsync(message);
+                await smtpClient.DisconnectAsync(true);
 
-                var user = _context.NguoiDungs.FirstOrDefault(x => x.Email == toEmail);
-
-                if (user == null)
-                {
-                    return new ResponseDto
-                    {
-                        IsSuccess = false,
-                        Code = 400,
-                        Message = "Email chưa được liên kết với tài khoản nào!"
-                    };
-                }
-                Random random = new Random();
-
-                // Generate a random integer between 100000 and 999999 for the authentication code
-                int authenticationCode = new Random().Next(100000, 999999);
-
-                // Set expiration time for the authentication code (e.g., 5 minutes from now)
-                DateTime expirationTime = DateTime.Now.AddMinutes(10); // Set expiration time to 5 minutes from now
-                                                                       // Lưu mã xác nhận và thời gian hết hạn vào cơ sở dữ liệu
-                user.VerificationCode = authenticationCode.ToString();
-                user.VerificationCodeExpiry = expirationTime;
-                _context.NguoiDungs.Update(user);
-                _context.SaveChanges();
-
-                // Tạo message
-                var message = new MimeMessage();
-                message.From.Add(new MailboxAddress("Website Bán Mũ", "roryconal099@gmail.com")); // Thay thế bằng thông tin của bạn
-                message.To.Add(new MailboxAddress("", toEmail)); // Không có tên người nhận
-                message.Subject = "Mã xác nhận:";
-
-                // Tạo phần nội dung
-                var bodyBuilder = new BodyBuilder();
-                bodyBuilder.HtmlBody = "Mã xác nhận của bạn là: " + authenticationCode.ToString();
-                message.Body = bodyBuilder.ToMessageBody();
-
-                // Thiết lập kết nối SMTP
-                using (var client = new MailKit.Net.Smtp.SmtpClient())
-                {
-                    await client.ConnectAsync("smtp.gmail.com", 587, SecureSocketOptions.StartTls);
-                    await client.AuthenticateAsync("roryconal099@gmail.com", "radk xkjj ukxx zzbh"); // Thay thế bằng tên người dùng và mật khẩu của bạn
-                    await client.SendAsync(message);
-                    await client.DisconnectAsync(true);
-                }
-
-                //return true; // Gửi email thành công
                 return new ResponseDto
                 {
                     IsSuccess = true,
                     Code = 200,
-                    Message = "Gửi Thành Công, kiểm tra email của bạn và nhập mã xác nhận vào ô bên dưới !"
+                    Message = "Đã gửi mã xác nhận. Vui lòng kiểm tra email."
                 };
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error sending email: {ex.Message}");
-                //return false; // Gửi email thất bại
                 return new ResponseDto
                 {
-                    IsSuccess = true,
-                    Code = 400,
-                    Message = "Lỗi Hệ Thống!"
+                    IsSuccess = false,
+                    Code = 500,
+                    Message = "Không thể gửi email lúc này. Vui lòng kiểm tra cấu hình SMTP."
                 };
             }
         }
+
 
         public async Task<List<NguoiDung>> GetAllNguoiDungAsync(int? status, int page)
         {
@@ -1021,14 +722,12 @@ namespace Shop_Api.Repository
                     DiaChi = x.DiaChi,
                     GioiTinh = x.GioiTinh,
                     TrangThai = x.TrangThai,
-                    VerificationCode = x.VerificationCode,
-                    VerificationCodeExpiry = x.VerificationCodeExpiry
                 });
-                return result.ToList();
+                return await result.AsNoTracking().ToListAsync();
             }
             catch (Exception)
             {
-                return null;
+                return new List<NguoiDung>();
             }
         }
 
@@ -1072,15 +771,13 @@ namespace Shop_Api.Repository
                     GioiTinh = x.GioiTinh,
                     TrangThai = x.TrangThai,
                     Email = x.Email,
-                    //VerificationCode = x.VerificationCode,
-                    //VerificationCodeExpiry = x.VerificationCodeExpiry
                 }).ToList();
 
                 return result;
             }
             catch (Exception)
             {
-                return null;
+                return new List<NguoiDung>();
             }
         }
 

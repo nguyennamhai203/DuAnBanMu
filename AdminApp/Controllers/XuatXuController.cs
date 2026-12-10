@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -11,17 +11,18 @@ namespace AdminApp.Controllers
     public class XuatXuController : Controller
     {
         // GET: HomeController1
-        public HttpClient httpClient { get; set; }
-        public XuatXuController(HttpClient httpClient)
+        private readonly HttpClient _httpClient;
+
+        public XuatXuController(IHttpClientFactory _httpClientFactory)
         {
-            this.httpClient = httpClient;
+            _httpClient = _httpClientFactory.CreateClient("BeHat");
         }
 
         public IActionResult Index()
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -36,7 +37,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -52,10 +53,10 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/api/XuatXu/GetAll";
-            var response = await httpClient.GetAsync(url);
+                var url = $"/api/XuatXu/GetAll";
+            var response = await _httpClient.GetAsync(url);
             var apiData = await response.Content.ReadAsStringAsync();
             var XuatXu = JsonConvert.DeserializeObject<List<XuatXu>>(apiData);
                 return View(XuatXu);
@@ -73,7 +74,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -89,13 +90,18 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/api/XuatXu/post-xuat-xu-param?guid={a.Guid}&maxuatxu={a.MaXuatXu}&tenxuatxu={a.TenXuatXu}&trangthai={a.TrangThai}";
-            var response = await httpClient.PostAsync(url, null);
-            if (response.IsSuccessStatusCode) { return RedirectToAction("GetAllXuatXu"); }
+                var url = $"/api/XuatXu/post-xuat-xu-param?guid={a.Guid}&maxuatxu={Uri.EscapeDataString(a.MaXuatXu ?? string.Empty)}&tenxuatxu={Uri.EscapeDataString(a.TenXuatXu ?? string.Empty)}&trangthai={a.TrangThai}";
+                var response = await _httpClient.PostAsync(url, null);
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["SuccessMessage"] = "Thêm xuất xứ thành công.";
+                    return RedirectToAction("GetAllXuatXu");
+                }
 
-            else return View();
+                ModelState.AddModelError(string.Empty, await response.Content.ReadAsStringAsync());
+                return View(a);
 
             }
             else
@@ -117,10 +123,10 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/api/XuatXu/GetAll";
-            var response = await httpClient.GetAsync(url);
+                var url = $"/api/XuatXu/GetAll";
+            var response = await _httpClient.GetAsync(url);
             var apiData = await response.Content.ReadAsStringAsync();
             var XuatXu = JsonConvert.DeserializeObject<List<XuatXu>>(apiData).FirstOrDefault(x => x.Guid == id);
                 return View(XuatXu);
@@ -137,14 +143,18 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/api/XuatXu/put-xuat-xu?id={a.Guid}&maxuatxu={a.MaXuatXu}&tenxuatxu={a.TenXuatXu}&trangthai={a.TrangThai}";
-            var response = await httpClient.PutAsync(url, null);
-            if (response.IsSuccessStatusCode)
-                return RedirectToAction("GetAllXuatXu");
+                var url = $"/api/XuatXu/put-xuat-xu?id={a.Guid}&maxuatxu={Uri.EscapeDataString(a.MaXuatXu ?? string.Empty)}&tenxuatxu={Uri.EscapeDataString(a.TenXuatXu ?? string.Empty)}&trangthai={a.TrangThai}";
+                var response = await _httpClient.PutAsync(url, null);
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["SuccessMessage"] = "Cập nhật xuất xứ thành công.";
+                    return RedirectToAction("GetAllXuatXu");
+                }
 
-            return View();
+                ModelState.AddModelError(string.Empty, await response.Content.ReadAsStringAsync());
+                return View(a);
             }
             else
             {
@@ -160,15 +170,19 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var url = $"https://localhost:7050/api/XuatXu/delete-xuat-xu?id={id}";
-            var response = await httpClient.DeleteAsync(url);
+                var url = $"/api/XuatXu/delete-xuat-xu?id={id}";
+            var response = await _httpClient.DeleteAsync(url);
 
             if (response.IsSuccessStatusCode)
+            {
+                TempData["SuccessMessage"] = "Xóa xuất xứ thành công.";
                 return RedirectToAction("GetAllXuatXu");
+            }
 
-            return View();
+            TempData["ErrorMessage"] = await response.Content.ReadAsStringAsync();
+            return RedirectToAction("GetAllXuatXu");
             }
             else
             {

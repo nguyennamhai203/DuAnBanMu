@@ -12,6 +12,7 @@ namespace Shop_Api.Services
         private readonly IGioHangRepository _reposGioHang;
         private readonly IChiTietSanPhamRepository _reposSanPhamChiTiet;
         private readonly UserManager<NguoiDung> _userManager;
+
         public GioHangChiTietServices(IGioHangChiTietRepository reposGioHangChiTiet, IGioHangRepository reposGioHang,
             IChiTietSanPhamRepository reposSanPhamChiTiet, UserManager<NguoiDung> userManager)
         {
@@ -19,122 +20,108 @@ namespace Shop_Api.Services
             _reposGioHang = reposGioHang;
             _reposSanPhamChiTiet = reposSanPhamChiTiet;
             _userManager = userManager;
-
-
         }
         public async Task<ResponseDto> AddCart(string userName, string codeProductDetail, int? soluong)
         {
+            if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(codeProductDetail))
+            {
+                return ErrorResponse("Thiếu tên tài khoản hoặc mã sản phẩm.", 400);
+            }
+
+            if (soluong < 0)
+            {
+                return ErrorResponse("Số lượng phải lớn hơn 0.", 400);
+            }
+
+            var quantity = soluong.GetValueOrDefault(1);
+            if (quantity == 0)
+            {
+                quantity = 1;
+            }
+
             try
             {
-                if (soluong == null || soluong == 0)
+                var user = await _userManager.FindByNameAsync(userName.Trim());
+                if (user is null)
                 {
-                    soluong = 1;
-                }
-                else soluong = soluong.Value;
-
-                var sanPhamChiTietDTO1 = _reposSanPhamChiTiet.PGetProductDetail(null, codeProductDetail, null, null, null, null, null, null, null, null, null, null, null, null).Result.FirstOrDefault();
-                var sanPhamChiTietDTO = _reposSanPhamChiTiet.GetAllAsync(1).Result.Where(x => x.MaSanPhamChiTiet == codeProductDetail).FirstOrDefault();
-
-                var sanPhamChiTiet = await _reposSanPhamChiTiet.GetAsync();
-                var user = await _userManager.FindByNameAsync(userName);
-
-                if (user == null)
-                {
-                    return ErrorResponse("Không tìm thấy tài khoản", 404);
+                    return ErrorResponse("Không tìm thấy tài khoản.", 404);
                 }
 
-                if (sanPhamChiTietDTO == null)
+                var products = await _reposSanPhamChiTiet.GetAllAsync(1);
+                var product = products.FirstOrDefault(item => item.MaSanPhamChiTiet == codeProductDetail);
+                if (product is null)
                 {
-                    return ErrorResponse("Không tìm thấy sản phẩm", 404);
+                    return ErrorResponse("Không tìm thấy sản phẩm.", 404);
                 }
 
-                if (sanPhamChiTietDTO.SoLuongTon < soluong)
+                if (!product.SoLuongTon.HasValue || product.SoLuongTon.Value <= 0)
                 {
-                    return ErrorResponse("Sản phẩm hiện đang hết hàng", 404);
+                    return ErrorResponse("Sản phẩm hiện đang hết hàng.", 409);
                 }
 
-
-                var userCart = _reposGioHang.GetByIdGioHang(user.Id).Result;
-                if (userCart.IsSuccess != false)
+                if (quantity > product.SoLuongTon.Value)
                 {
-                    var checkProductInCart = await _reposGioHangChiTiet.GetAll();
-                    var userCartDetail = checkProductInCart.FirstOrDefault(a => a.GioHangId == user.Id && a.ChiTietSanPhamId == sanPhamChiTietDTO.Id);
+                    return ErrorResponse("Số lượng yêu cầu vượt quá số lượng tồn kho.", 409);
+                }
 
+                var userCart = await _reposGioHang.GetByIdGioHang(user.Id);
+                if (!userCart.IsSuccess && userCart.Code is not (404 or 405))
+                {
+                    return ErrorResponse("Không thể kiểm tra giỏ hàng hiện tại.", userCart.Code);
+                }
 
-                    if (userCartDetail != null)
+                if (userCart.IsSuccess)
+                {
+                    var cartDetails = await _reposGioHangChiTiet.GetAll();
+                    var existingDetail = cartDetails.FirstOrDefault(item =>
+                        item.GioHangId == user.Id && item.ChiTietSanPhamId == product.Id);
+
+                    if (existingDetail is not null)
                     {
-                        if (userCartDetail.SoLuong == sanPhamChiTietDTO.SoLuongTon)
+                        var newQuantity = existingDetail.SoLuong + quantity;
+                        if (newQuantity > product.SoLuongTon.Value)
                         {
-                            //return ErrorResponse(new { code = 400, message = "Bạn đã thêm tối đa số lượng" });
-                            return ErrorResponse("Bạn đã thêm tối đa số lượng", 404);
+                            return ErrorResponse("Tổng số lượng trong giỏ vượt quá số lượng tồn kho.", 409);
                         }
 
-                        if (userCartDetail.SoLuong + soluong > sanPhamChiTietDTO.SoLuongTon)
+                        existingDetail.SoLuong = newQuantity;
+                        if (!await _reposGioHangChiTiet.Updatesync(existingDetail))
                         {
-                            //return ErrorResponse(new { code = 400, message = "Bạn đã thêm tối đa số lượng" });
-                            return ErrorResponse($"Số lượng + số lượng giỏ hàng={userCartDetail.SoLuong + soluong} vượt quá số lượng tồn:{sanPhamChiTietDTO.SoLuongTon}", 404);
-                        }
-                        userCartDetail.SoLuong += (int)soluong;
-
-                        if (await _reposGioHangChiTiet.Updatesync(userCartDetail))
-                        {
-                            return SuccessResponse(userCartDetail, 200, "Thêm sản phẩm vào giỏ hàng thành công");
-                        }
-                        return ErrorResponse("Không thể cập nhật số lượng sản phẩm trong giỏ hàng", 404);
-
-                    }
-                    else
-                    {
-                        var newCartDetail = new GioHangChiTiet
-                        {
-                            Id = Guid.NewGuid(),
-                            ChiTietSanPhamId = sanPhamChiTietDTO.Id,
-                            GioHangId = user.Id,
-                            SoLuong = (int)soluong,
-                            TrangThai = 1
-                        };
-
-
-                        if (await _reposGioHangChiTiet.CreateAsync(newCartDetail))
-                        {
-                            return SuccessResponse(newCartDetail, 200, "Thêm sản phẩm vào giỏ hàng thành công");
+                            return ErrorResponse("Không thể cập nhật số lượng sản phẩm trong giỏ hàng.", 500);
                         }
 
-                        return ErrorResponse("Không thể thêm sản phẩm vào trong giỏ hàng", 404);
+                        return SuccessResponse(existingDetail, 200, "Đã cập nhật giỏ hàng.");
                     }
                 }
                 else
                 {
-                    var newCart = new GioHang
+                    var newCart = new GioHang { IdNguoiDung = user.Id, TrangThai = 1 };
+                    var createCartResult = await _reposGioHang.CreateGioHang(newCart);
+                    if (!createCartResult.IsSuccess)
                     {
-                        IdNguoiDung = user.Id,
-                        TrangThai = 1,
-                    };
-                    var createGioHang = await _reposGioHang.CreateGioHang(newCart);
-                    if (createGioHang.IsSuccess == true)
-                    {
-                        var newCartDetail = new GioHangChiTiet
-                        {
-                            Id = Guid.NewGuid(),
-                            ChiTietSanPhamId = sanPhamChiTietDTO.Id,
-                            GioHangId = user.Id,
-                            SoLuong = 1,
-                            TrangThai = 1
-                        };
-
-                        if (await _reposGioHangChiTiet.CreateAsync(newCartDetail))
-                        {
-                            return SuccessResponse(newCartDetail, 200, "Thêm sản phẩm vào giỏ hàng thành công");
-                        }
+                        return ErrorResponse("Không thể tạo giỏ hàng.", createCartResult.Code);
                     }
-
-                    return ErrorResponse("Không thể thêm sản phẩm vào trong giỏ hàng", 404);
                 }
-            }
-            catch (Exception e)
-            {
 
-                return ErrorResponse(e.Message, 500);
+                var newCartDetail = new GioHangChiTiet
+                {
+                    Id = Guid.NewGuid(),
+                    ChiTietSanPhamId = product.Id,
+                    GioHangId = user.Id,
+                    SoLuong = quantity,
+                    TrangThai = 1
+                };
+
+                if (!await _reposGioHangChiTiet.CreateAsync(newCartDetail))
+                {
+                    return ErrorResponse("Không thể thêm sản phẩm vào giỏ hàng.", 500);
+                }
+
+                return SuccessResponse(newCartDetail, 200, "Thêm sản phẩm vào giỏ hàng thành công.");
+            }
+            catch (Exception)
+            {
+                return ErrorResponse("Đã xảy ra lỗi khi cập nhật giỏ hàng.", 500);
             }
         }
 
@@ -153,7 +140,7 @@ namespace Shop_Api.Services
         {
             return new ResponseDto
             {
-                Content = null,
+                Content = result,
                 IsSuccess = true,
                 Code = code,
                 Message = message
@@ -165,25 +152,43 @@ namespace Shop_Api.Services
             return await CongOrTruQuantityCartDetail(idCartDetail, 1);
         }
 
-        public Task<ResponseDto> GetAllCarts()
+        public async Task<ResponseDto> GetAllCarts()
         {
-            throw new NotImplementedException();
+            var cartDetails = await _reposGioHangChiTiet.GetAll();
+            var items = cartDetails.ToList();
+            return new ResponseDto
+            {
+                Content = items,
+                Count = items.Count,
+                IsSuccess = true,
+                Code = 200,
+                Message = "Lấy danh sách giỏ hàng thành công."
+            };
         }
 
-        public Task<ResponseDto> GetCartById(Guid id)
+        public async Task<ResponseDto> GetCartById(Guid id)
         {
-            throw new NotImplementedException();
+            var cartDetail = await _reposGioHangChiTiet.GetById(id);
+            return cartDetail is null
+                ? ErrorResponse("Không tìm thấy sản phẩm trong giỏ hàng.", 404)
+                : SuccessResponse(cartDetail, 200, "Lấy thông tin giỏ hàng thành công.");
         }
 
         public Task<ResponseDto> GetCartJoinForUser(string username)
         {
-            throw new NotImplementedException();
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Task.FromResult(ErrorResponse("Tên tài khoản không được để trống.", 400));
+            }
+
+            return _reposGioHangChiTiet.GetCartJoinForUser(username.Trim());
         }
 
         public async Task<ResponseDto> TruQuantityCartDetail(Guid idCartDetail)
         {
             return await CongOrTruQuantityCartDetail(idCartDetail, -1);
         }
+
         public async Task<ResponseDto> CapNhatSoLuongCartDetail(Guid idCartDetail, int soLuong)
         {
             try
@@ -195,32 +200,34 @@ namespace Shop_Api.Services
                     return ErrorResponse("Không tìm thấy giỏ hàng chi tiết", 404);
                 }
 
-                var checkProductDetailInCart = cartDetailX.SoLuong;
-                GioHangChiTiet cartDetail = new GioHangChiTiet
+                if (soLuong <= 0)
                 {
-                    Id = idCartDetail,
-                    SoLuong = soLuong
-                };
+                    return ErrorResponse("Số lượng sản phẩm phải lớn hơn 0.", 400);
+                }
 
-                //if (cartDetail.SoLuong < 0)
-                //{
-                //    return await HandleNegativeQuantity(cartDetail);
-                //}
-
-                if (await _reposGioHangChiTiet.Updatesync(cartDetail))
+                var products = await _reposSanPhamChiTiet.GetAsync();
+                var product = products.FirstOrDefault(item => item.Id == cartDetailX.ChiTietSanPhamId);
+                if (product?.SoLuongTon is int stock && soLuong > stock)
                 {
-                    return SuccessResponse(cartDetail, 200, $"{(soLuong > 0 ? "Tăng" : "Giảm")} số lượng sản phẩm thành công");
+                    return ErrorResponse("Số lượng yêu cầu vượt quá số lượng tồn kho.", 409);
+                }
+
+                cartDetailX.SoLuong = soLuong;
+                if (await _reposGioHangChiTiet.Updatesync(cartDetailX))
+                {
+                    return SuccessResponse(cartDetailX, 200, "Cập nhật số lượng sản phẩm thành công.");
                 }
                 else
                 {
                     return ErrorResponse("Thất bại", 404);
                 }
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                return ErrorResponse(e.Message, 404);
+                return ErrorResponse("Đã xảy ra lỗi khi cập nhật giỏ hàng.", 500);
             }
         }
+
         public async Task<ResponseDto> DeleteCartDetail(Guid idCartDetail)
         {
             try
@@ -232,29 +239,18 @@ namespace Shop_Api.Services
                     return ErrorResponse("Không tìm thấy giỏ hàng chi tiết", 404);
                 }
 
-                var checkProductDetailInCart = cartDetailX.SoLuong;
-                GioHangChiTiet cartDetail = new GioHangChiTiet
-                {
-                    Id = idCartDetail,
-                };
-
-                //if (cartDetail.SoLuong < 0)
-                //{
-                //    return await HandleNegativeQuantity(cartDetail);
-                //}
-
                 if (await _reposGioHangChiTiet.Deletesync(idCartDetail))
                 {
-                    return SuccessResponse(cartDetail, 200, $"Xóa sản phẩm thành công ra khỏi giỏ hàng");
+                    return SuccessResponse(cartDetailX, 200, "Xóa sản phẩm khỏi giỏ hàng thành công.");
                 }
                 else
                 {
                     return ErrorResponse("Thất bại", 404);
                 }
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                return ErrorResponse(e.Message, 404);
+                return ErrorResponse("Đã xảy ra lỗi khi cập nhật giỏ hàng.", 500);
             }
         }
 
@@ -269,30 +265,35 @@ namespace Shop_Api.Services
                     return ErrorResponse("Không tìm thấy giỏ hàng chi tiết", 404);
                 }
 
-                var checkProductDetailInCart = cartDetailX.SoLuong;
-                GioHangChiTiet cartDetail = new GioHangChiTiet
+                var newQuantity = cartDetailX.SoLuong + changeAmount;
+                if (newQuantity <= 0)
                 {
-                    Id = idCartDetail,
-                    SoLuong = checkProductDetailInCart + changeAmount
-                };
+                    return ErrorResponse("Số lượng sản phẩm không thể nhỏ hơn 1.", 400);
+                }
 
-                //if (cartDetail.SoLuong < 0)
-                //{
-                //    return await HandleNegativeQuantity(cartDetail);
-                //}
-
-                if (await _reposGioHangChiTiet.Updatesync(cartDetail))
+                if (changeAmount > 0)
                 {
-                    return SuccessResponse(cartDetail, 200, $"{(changeAmount > 0 ? "Tăng" : "Giảm")} số lượng sản phẩm thành công");
+                    var products = await _reposSanPhamChiTiet.GetAsync();
+                    var product = products.FirstOrDefault(item => item.Id == cartDetailX.ChiTietSanPhamId);
+                    if (product?.SoLuongTon is int stock && newQuantity > stock)
+                    {
+                        return ErrorResponse("Số lượng yêu cầu vượt quá số lượng tồn kho.", 409);
+                    }
+                }
+
+                cartDetailX.SoLuong = newQuantity;
+                if (await _reposGioHangChiTiet.Updatesync(cartDetailX))
+                {
+                    return SuccessResponse(cartDetailX, 200, $"{(changeAmount > 0 ? "Tăng" : "Giảm")} số lượng sản phẩm thành công.");
                 }
                 else
                 {
                     return ErrorResponse("Thất bại", 404);
                 }
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                return ErrorResponse(e.Message, 404);
+                return ErrorResponse("Đã xảy ra lỗi khi cập nhật giỏ hàng.", 500);
             }
         }
     }

@@ -11,7 +11,6 @@ namespace AdminApp.Controllers
 
         private readonly ILogger<QuanLyTaiKhoanNhanVienController> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
-        Uri _url = new Uri("https://localhost:7050");
         public QuanLyTaiKhoanNhanVienController(ILogger<QuanLyTaiKhoanNhanVienController> logger, IHttpClientFactory httpClientFactory)
         {
             _logger = logger;
@@ -21,7 +20,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 var client = _httpClientFactory.CreateClient("BeHat");
                 var url = $"/api/Account/DanhSachNhanVien";
@@ -42,7 +41,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }

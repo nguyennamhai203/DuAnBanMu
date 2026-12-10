@@ -12,7 +12,6 @@ namespace AdminApp.Controllers
     {
         private readonly ILogger<NguoiDungController> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
-        Uri _url = new Uri("https://localhost:7050");
         public NguoiDungController(ILogger<NguoiDungController> logger, IHttpClientFactory httpClientFactory)
         {
             _logger = logger;
@@ -22,7 +21,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -37,7 +36,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return View();
             }
@@ -53,7 +52,7 @@ namespace AdminApp.Controllers
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
             var client = _httpClientFactory.CreateClient("BeHat");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 var getUser = await client.GetAsync($"/api/Account/FindProfileOfUser?userName={userName}");
                 if (getUser.IsSuccessStatusCode)
@@ -83,7 +82,7 @@ namespace AdminApp.Controllers
         {        
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 userSDTDiaChi user = new userSDTDiaChi();
                 user.userName = username;
@@ -139,7 +138,7 @@ namespace AdminApp.Controllers
             var client = _httpClientFactory.CreateClient("BeHat");
            
 
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" && userName == userSeesion || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien" && userName == userSeesion)
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien") && userName == userSeesion)
             {            
                     return View();
             }
@@ -157,7 +156,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 DoiMatKhauDto doiMatKhauDto = new DoiMatKhauDto();
                 doiMatKhauDto.UserName = userName;

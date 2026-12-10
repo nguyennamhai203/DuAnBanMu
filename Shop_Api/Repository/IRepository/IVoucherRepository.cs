@@ -1,4 +1,4 @@
-﻿using Shop_Models.Dto;
+using Shop_Models.Dto;
 using Shop_Models.Entities;
 
 namespace Shop_Api.Repository.IRepository
@@ -11,6 +11,6 @@ namespace Shop_Api.Repository.IRepository
         public Task<List<Voucher>> GetVoucher();
         public Task<List<Voucher>> GetListVoucher(int? status, int page = 1);
         public Task<List<Voucher>> GetAll();
-        public Task<Voucher> GetByIdVoucher(Guid id);
+        public Task<Voucher?> GetByIdVoucher(Guid id);
     }
 }

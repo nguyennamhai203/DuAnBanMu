@@ -1,8 +1,6 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json.Linq;
-using Newtonsoft.Json;
 using Shop_Api.Repository.IRepository;
 using Shop_Models.Entities;
 using Shop_Models.Heplers;
@@ -31,20 +29,13 @@ namespace Shop_Api.Controllers
         public async Task<IActionResult> GetAll()
         {
             var result = await _repository.GetAllAsync();
-            JsonSerializerSettings settings = new JsonSerializerSettings
-            {
-                PreserveReferencesHandling = PreserveReferencesHandling.Objects
-            };
-            string json = JsonConvert.SerializeObject(result, settings);
-            JToken parsedJson = JToken.Parse(json);
-            string formattedJson = parsedJson.ToString(Newtonsoft.Json.Formatting.Indented);
-            return Ok(formattedJson);
+            return Ok(result);
         }
         [HttpGet("GetById/{id:Guid}")]
         public async Task<IActionResult> GetById(Guid id)
         {
             var result = await _repository.GetByIdAsync(id);
-            return Ok(result);
+            return result == null ? NotFound(new { message = "Không tìm thấy chất liệu." }) : Ok(result);
         }
 
         /*[Authorize(Roles = AppRole.Admin)]*/
@@ -62,8 +53,13 @@ namespace Shop_Api.Controllers
                 chatLieu.MaChatLieu = obj.MaChatLieu;
                 chatLieu.TenChatLieu = obj.TenChatLieu;
                 chatLieu.TrangThai = 0;
-                await _repository.CreateAsync(chatLieu);
-                return CreatedAtAction("Get", "ChatLieu", chatLieu);
+                var result = await _repository.CreateAsync(chatLieu);
+                if (!result.IsSuccess)
+                {
+                    return StatusCode(result.Code, result);
+                }
+
+                return CreatedAtAction(nameof(GetById), new { id = chatLieu.Guid }, chatLieu);
             }
             catch (Exception ex)
             {
@@ -75,24 +71,21 @@ namespace Shop_Api.Controllers
         [HttpPut("Put/{id:Guid}")]
         public async Task<IActionResult> PutAsync(ChatLieu obj, Guid id)
         {
-            var respon = await _repository.UpdateAsync(obj, id);
-            if (respon.IsSuccess == true)
+            if (obj == null)
             {
-                return Ok(respon);
+                return BadRequest(new { message = "Dữ liệu chất liệu không hợp lệ." });
             }
-            else return BadRequest(respon);
+
+            var result = await _repository.UpdateAsync(obj, id);
+            return result.IsSuccess ? Ok(result) : StatusCode(result.Code, result);
         }
 
         /*[Authorize(Roles = AppRole.Admin)]*/
         [HttpDelete("Delete/{id:Guid}")]
         public async Task<IActionResult> DeleteChatLieuAsync(Guid id)
         {
-            var respon = await _repository.DeleteAsync(id);
-            if (respon.IsSuccess == true)
-            {
-                return Ok(respon);
-            }
-            else return BadRequest(respon);
+            var result = await _repository.DeleteAsync(id);
+            return result.IsSuccess ? Ok(result) : StatusCode(result.Code, result);
         }
     }
 }

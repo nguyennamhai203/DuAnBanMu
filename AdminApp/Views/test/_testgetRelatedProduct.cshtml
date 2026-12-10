@@ -106,7 +106,7 @@
                                     <i class="anticon anticon-filter m-r-5"></i>
                                     BỘ LỌC:
                                 </div>
-                                 <div class="m-b-10 ml-1">
+                                 <div class="m-b-10 ms-1">
                                     <select onchange="Filter()" class="select2_active1" style="min-width: 180px;" data-column="1" id="filterMauSac">
                                         <option value="" selected="">Màu sắc</option>
                                         @if (string.IsNullOrEmpty(ViewData["ValueMauSac"] as string))
@@ -133,7 +133,7 @@
 
                                     </select>
                                 </div>
-                                <div class="m-b-10 ml-1">
+                                <div class="m-b-10 ms-1">
                                     <select class="select2_active1" onchange="Filter()" style="min-width: 180px;" id="filterSize">
                                         <option value="" selected="">Size</option>
                                         @if (string.IsNullOrEmpty(ViewData["ValueSize"] as string))
@@ -159,7 +159,7 @@
                                         }
                                     </select>
                                 </div>
-                                <div class="m-b-10 ml-1">
+                                <div class="m-b-10 ms-1">
                                     <button class="btn btn-kio" onclick="XoaBoLoc()">
                                         <i class="anticon anticon-delete m-r-5"></i>
                                         <span>Xóa bộ lọc</span>
@@ -243,7 +243,7 @@
                                     <td><div class="checkbox" data-id="@item.Id"><input id="check-item-@item.Id" type="checkbox" class="item"><label for="check-item-@item.Id" class="m-b-0"></label></div></td>
                                     <td>
                                         <div class="btn-group dropdown" style="cursor: pointer">
-                                            <i class="fas fa-bars" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
+                                            <i class="fas fa-bars" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
                                             <div class="dropdown-menu">
                                                 <button class="dropdown-item" type="button" onclick="XemSanPham('@item.Id')"> Xem chi tiết</button>
                                                 @if (@item.TrangThai == 1)
@@ -364,7 +364,7 @@
                                     </td>
                                     <td>
                                         <div class="btn-group dropdown" style="cursor: pointer">
-                                            <i class="fas fa-bars" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
+                                            <i class="fas fa-bars" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
                                             <div class="dropdown-menu">
                                                 <button class="dropdown-item" type="button" onclick="XemSanPham('@item.Id')"> Xem chi tiết</button>
                                                 @if (item.TrangThai == 1)
@@ -468,7 +468,7 @@
                             </td>
                             <td>
                                 <div class="btn-group dropdown" style="cursor: pointer">
-                                    <i class="fas fa-bars" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
+                                    <i class="fas fa-bars" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
                                     <div class="dropdown-menu">
                                         <button class="dropdown-item" type="button" onclick="XemSanPham('@item.Id')"> Xem chi tiết</button>
                                         @if (item.TrangThai == 1)
@@ -602,7 +602,7 @@
                             </td>
                             <td>
                                 <div class="btn-group dropdown" style="cursor: pointer">
-                                    <i class="fas fa-bars" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
+                                    <i class="fas fa-bars" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
                                     <div class="dropdown-menu">
                                         <button class="dropdown-item" type="button" onclick="XemSanPham('@item.Id')"> Xem chi tiết</button>
                                         @if (item.TrangThai == 1)
@@ -704,7 +704,7 @@
                                @*  <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton2" data-bs-toggle="dropdown" aria-expanded="false">
                                     Dropdown button
                                 </button> *@
-                                <i class="fas fa-bars dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" data-bs-toggle="dropdown"></i>
+                                <i class="fas fa-bars dropdown-toggle" aria-haspopup="true" aria-expanded="false" data-bs-toggle="dropdown"></i>
                                 <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="dropdownMenuButton2">
                                     @if (item.TrangThai != 1)
                                     {

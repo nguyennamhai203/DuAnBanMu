@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using Shop_Models.Entities;
 using Shop_Models.ViewModels.Vouchers;
@@ -9,25 +9,29 @@ namespace AdminApp.Controllers
     public class VoucherController : Controller
     {
         private readonly HttpClient _httpClient;
-        public VoucherController(HttpClient httpClient)
+
+        public VoucherController(IHttpClientFactory httpClientFactory)
         {
-            _httpClient = httpClient;
+            _httpClient = httpClientFactory.CreateClient("BeHat");
         }
 
         public async Task<IActionResult> Index(Guid id)
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 if (id != Guid.Empty)
                 {
-                    var voucher = await _httpClient.GetFromJsonAsync<Voucher>($"https://localhost:7050/api/Voucher/get-byid-voucher/{id}");
-                    List<Voucher> c = new List<Voucher>();
-                    c.Add(voucher);
-                    ViewData["Voucher"] = c;
+                    var voucher = await _httpClient.GetFromJsonAsync<Voucher>($"/api/Voucher/get-byid-voucher/{id}");
+                    if (voucher == null)
+                    {
+                        return NotFound("Không tìm thấy voucher cần xem.");
+                    }
+
+                    ViewData["Voucher"] = new List<Voucher> { voucher };
                 }
-                var vouchers = await _httpClient.GetFromJsonAsync<IEnumerable<Voucher>>("https://localhost:7050/api/Voucher/getAllVoucher");
+                var vouchers = await _httpClient.GetFromJsonAsync<IEnumerable<Voucher>>("/api/Voucher/getAllVoucher");
                 return View(vouchers);
             }
             else
@@ -41,9 +45,9 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var vouchers = await _httpClient.GetFromJsonAsync<IEnumerable<Voucher>>("https://localhost:7050/api/Voucher/getAllVoucher");
+                var vouchers = await _httpClient.GetFromJsonAsync<IEnumerable<Voucher>>("/api/Voucher/getAllVoucher");
                 return Json(vouchers);
             }
             else
@@ -56,7 +60,7 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
                 return RedirectToAction("Index", new { id = id });
             }
@@ -72,9 +76,9 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var response = await _httpClient.PostAsJsonAsync("https://localhost:7050/api/Voucher/post-voucher", voucher);
+                var response = await _httpClient.PostAsJsonAsync("/api/Voucher/post-voucher", voucher);
                 var result = await response.Content.ReadAsStringAsync();
                 return Content(result, "application/json");
             }
@@ -91,9 +95,9 @@ namespace AdminApp.Controllers
 
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var response = await _httpClient.PutAsJsonAsync($"https://localhost:7050/api/Voucher/put-voucher/{id}", voucher);
+                var response = await _httpClient.PutAsJsonAsync($"/api/Voucher/put-voucher/{id}", voucher);
                 var result = await response.Content.ReadAsStringAsync();
                 return Content(result, "application/json");
             }
@@ -107,9 +111,9 @@ namespace AdminApp.Controllers
         {
             var accessToken = HttpContext.Session.GetString("AccessToken");
             var accessRole = HttpContext.Session.GetString("Result");
-            if (!string.IsNullOrEmpty(accessToken) && accessRole == "Admin" || !string.IsNullOrEmpty(accessToken) && accessRole == "NhanVien")
+            if (!string.IsNullOrEmpty(accessToken) && (accessRole == "Admin" || accessRole == "NhanVien"))
             {
-                var response = await _httpClient.DeleteAsync($"https://localhost:7050/api/Voucher/removeVoucher/{id}");
+                var response = await _httpClient.DeleteAsync($"/api/Voucher/removeVoucher/{id}");
                 if (response.IsSuccessStatusCode)
                 {
                     return Json(new { success = true });

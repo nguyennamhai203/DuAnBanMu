@@ -65,10 +65,10 @@ namespace WebApp.Controllers
         public async Task<ActionResult<List<HoaDon>>> GetCustomerPurchaseHistory(string customerId)
         {
             // Tạo một HTTP client từ factory
-            var client = _httpClientFactory.CreateClient();
+            var client = _httpClientFactory.CreateClient("BeHat");
 
             // Gọi endpoint của controller MVC
-            var response = await client.GetAsync($"https://localhost:7050/GetPurchaseHistory?customerId={customerId}");
+            var response = await client.GetAsync($"/GetPurchaseHistory?customerId={customerId}");
 
             if (response.IsSuccessStatusCode)
             {

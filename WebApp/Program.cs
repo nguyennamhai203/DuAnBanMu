@@ -1,55 +1,59 @@
-﻿using WebApp.Services.IServices;
+using WebApp.Services.IServices;
 
-namespace WebApp
+namespace WebApp;
+
+public class Program
 {
-    public class Program
+    public static void Main(string[] args)
     {
-        public static void Main(string[] args)
+        var builder = WebApplication.CreateBuilder(args);
+
+        var apiBaseUrl = builder.Configuration["UrlApiAdmin"];
+        if (!Uri.TryCreate(apiBaseUrl, UriKind.Absolute, out var apiUri) ||
+            (apiUri.Scheme != Uri.UriSchemeHttps && apiUri.Scheme != Uri.UriSchemeHttp))
         {
-            var builder = WebApplication.CreateBuilder(args);
-            builder.Services.AddHttpClient("BeHat", hat =>
-            {
-                hat.BaseAddress = new Uri(builder.Configuration["UrlApiAdmin"]);
-
-            });
-
-            // Add services to the container.
-            builder.Services.AddControllersWithViews();
-
-            builder.Services.AddSession();
-            // Add services to the container.
-            builder.Services.AddRazorPages();
-            builder.Services.AddServerSideBlazor();
-            builder.Services.AddHttpClient();
-
-
-            // đăng kí PayClient dạng Singleton() - chỉ có 1 instance duy nhất trong toàn ứng dụng
-            //builder.Services.AddSingleton();
-
-            builder.Services.AddSingleton<IVNPayService, VNPayService>();
-
-            var app = builder.Build();
-
-            // Configure the HTTP request pipeline.
-            if (!app.Environment.IsDevelopment())
-            {
-                app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-                app.UseHsts();
-            }
-            app.UseSession();
-            app.UseHttpsRedirection();
-            app.UseStaticFiles();
-
-            app.UseRouting();
-
-            app.UseAuthorization();
-
-            app.MapControllerRoute(
-                name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}");
-
-            app.Run();
+            throw new InvalidOperationException(
+                "UrlApiAdmin phải là URL HTTP/HTTPS tuyệt đối hợp lệ (ví dụ https://localhost:7050).");
         }
+
+        apiUri = new Uri(apiUri.AbsoluteUri.TrimEnd('/') + "/");
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddTransient<WebApp.Services.SessionTokenHandler>();
+        builder.Services.AddHttpClient("BeHat", client =>
+        {
+            client.BaseAddress = apiUri;
+            client.Timeout = TimeSpan.FromSeconds(60);
+            client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        }).AddHttpMessageHandler<WebApp.Services.SessionTokenHandler>();
+        builder.Services.AddDistributedMemoryCache();
+        builder.Services.AddSession(options =>
+        {
+            options.IdleTimeout = TimeSpan.FromMinutes(30);
+            options.Cookie.HttpOnly = true;
+            options.Cookie.IsEssential = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        });
+        builder.Services.AddControllersWithViews();
+        builder.Services.AddScoped<IVNPayService, VNPayService>();
+
+        var app = builder.Build();
+
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseExceptionHandler("/Home/Error");
+            app.UseHsts();
+        }
+
+        app.UseHttpsRedirection();
+        app.UseStaticFiles();
+        app.UseRouting();
+        app.UseSession();
+        app.UseAuthorization();
+
+        app.MapControllerRoute(
+            name: "default",
+            pattern: "{controller=Home}/{action=Index}/{id?}");
+
+        app.Run();
     }
 }

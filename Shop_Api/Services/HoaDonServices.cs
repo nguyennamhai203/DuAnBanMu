@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Newtonsoft.Json;
 using Shop_Api.AppDbContext;
 using Shop_Api.Repository;
@@ -6,7 +7,6 @@ using Shop_Api.Repository.IRepository;
 using Shop_Api.Services.IServices;
 using Shop_Models.Dto;
 using Shop_Models.Entities;
-using System.Data.Entity;
 using System.Text;
 
 namespace Shop_Api.Services
@@ -258,7 +258,14 @@ namespace Shop_Api.Services
 
         public Task<ResponseDto> CreateHoaDonTaiQuay(RequestBillDto requestBill)
         {
-            throw new NotImplementedException();
+            // Luồng bán hàng tại quầy đang được xử lý qua TaoHoaDonTaiQuay(RequestHDTaiQuay).
+            // Chưa có quy tắc chuyển đổi RequestBillDto tương đương nên trả trạng thái rõ ràng thay vì ném exception.
+            return Task.FromResult(new ResponseDto
+            {
+                IsSuccess = false,
+                Code = 501,
+                Message = "Luồng CreateHoaDonTaiQuay chưa được triển khai. Hãy sử dụng TaoHoaDonTaiQuay hiện tại."
+            });
         }
 
         public List<HoaDonChoDTO> GetAllHDTaiQuay()

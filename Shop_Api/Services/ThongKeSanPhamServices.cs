@@ -4,7 +4,6 @@ using Shop_Api.Repository.IRepository;
 using Shop_Api.Services.IServices;
 using Shop_Models.Dto;
 using Shop_Models.Entities;
-using System.Data.Entity;
 using System.Reflection.Metadata.Ecma335;
 
 namespace Shop_Api.Services

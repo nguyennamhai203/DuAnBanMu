@@ -59,12 +59,10 @@ namespace Shop_Api.Repository
         }
         public async Task<List<HoaDonChiTiet>> GetAllById(Guid id)
         {
-            //var find = dbContext.HoaDonChiTiets.ToList().Where(x => x.HoaDonId == id);
-            //var result = find.Select(x=> new HoaDonChiTietDto
-            //{
-
-            //});
-            throw new NotImplementedException();
+            return await dbContext.HoaDonChiTiets
+                .AsNoTracking()
+                .Where(item => item.HoaDonId == id)
+                .ToListAsync();
         }
 
         public async Task<ResponseDto> UpdateAsync(Guid id, HoaDonChiTiet HDCT)

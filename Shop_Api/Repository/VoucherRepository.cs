@@ -1,140 +1,191 @@
-﻿using Shop_Api.AppDbContext;
+using Microsoft.EntityFrameworkCore;
+using Shop_Api.AppDbContext;
 using Shop_Api.Repository.IRepository;
 using Shop_Models.Dto;
 using Shop_Models.Entities;
-using System.Data.Entity;
 
 namespace Shop_Api.Repository
 {
     public class VoucherRepository : IVoucherRepository
     {
-        private readonly ApplicationDbContext contextVC;
-        public static int PAGE_SIZE { get; set; } = 1;
+        private const int PageSize = 10;
+        private readonly ApplicationDbContext _context;
+
         public VoucherRepository(ApplicationDbContext context)
         {
-            contextVC = context;
+            _context = context;
         }
+
         public async Task<ResponseDto> CreateVoucher(Voucher add)
         {
+            var validationMessage = ValidateVoucher(add);
+            if (validationMessage != null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = validationMessage };
+            }
+
+            var normalizedCode = add.MaVoucher!.Trim();
+            var isDuplicate = await _context.Vouchers.AnyAsync(x =>
+                x.MaVoucher != null && x.MaVoucher.ToUpper() == normalizedCode.ToUpper());
+            if (isDuplicate)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 409, Message = "Mã voucher đã tồn tại." };
+            }
+
             try
             {
-                await contextVC.Vouchers.AddAsync(add);
-                await contextVC.SaveChangesAsync();
-                return new ResponseDto
-                {
-                    Code = 200,
-                    Message = "Them thanh cong"
-                };
+                add.MaVoucher = normalizedCode;
+                add.TenVoucher = add.TenVoucher!.Trim();
+                add.Guid = add.Guid == Guid.Empty ? Guid.NewGuid() : add.Guid;
+                await _context.Vouchers.AddAsync(add);
+                await _context.SaveChangesAsync();
+                return new ResponseDto { IsSuccess = true, Code = 201, Message = "Tạo voucher thành công.", Content = add };
+            }
+            catch (DbUpdateException)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 409, Message = "Không thể lưu voucher. Hãy kiểm tra mã voucher và dữ liệu liên quan." };
             }
             catch (Exception)
             {
-                return new ResponseDto
-                {
-                    Code = 500,
-                    Message = "Them loi roi"
-                };
+                return new ResponseDto { IsSuccess = false, Code = 500, Message = "Không thể tạo voucher. Vui lòng thử lại." };
             }
         }
 
-        public async Task<ResponseDto> DeleteVoucher(Guid Id)
+        public async Task<ResponseDto> DeleteVoucher(Guid id)
         {
-            var iddelete = await contextVC.Vouchers.FindAsync(Id);
+            var voucher = await _context.Vouchers.FirstOrDefaultAsync(x => x.Guid == id);
+            if (voucher == null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 404, Message = "Không tìm thấy voucher." };
+            }
+
             try
             {
-                contextVC.Vouchers.Remove(iddelete);
-                await contextVC.SaveChangesAsync();
-                return new ResponseDto
-                {
-                    Code = 200,
-                    Message = "Xoa thanh cong"
-                };
+                _context.Vouchers.Remove(voucher);
+                await _context.SaveChangesAsync();
+                return new ResponseDto { IsSuccess = true, Code = 200, Message = "Xóa voucher thành công." };
+            }
+            catch (DbUpdateException)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 409, Message = "Voucher đang được sử dụng và không thể xóa." };
             }
             catch (Exception)
             {
-                return new ResponseDto
-                {
-                    Code = 500,
-                    Message = "Xoa loi roi"
-                };
+                return new ResponseDto { IsSuccess = false, Code = 500, Message = "Không thể xóa voucher. Vui lòng thử lại." };
             }
         }
 
-        public async Task<Voucher> GetByIdVoucher(Guid id)
+        public async Task<Voucher?> GetByIdVoucher(Guid id)
         {
-            return await contextVC.Vouchers.FindAsync(id);
+            return await _context.Vouchers.AsNoTracking().FirstOrDefaultAsync(x => x.Guid == id);
         }
 
         public async Task<List<Voucher>> GetListVoucher(int? status, int page = 1)
         {
-            var list = contextVC.Vouchers.AsQueryable();
+            page = Math.Max(page, 1);
+            var query = _context.Vouchers.AsNoTracking();
             if (status.HasValue)
             {
-                list = list.Where(x => x.TrangThai == status);
+                query = query.Where(x => x.TrangThai == status.Value);
             }
-            var result = list.Select(x => new Voucher
-            {
-                Guid = x.Guid,
-                MaVoucher = x.MaVoucher,
-                TenVoucher = x.TenVoucher,
-                PhanTramGiam = x.PhanTramGiam,
-                SoLuong = x.SoLuong,
-                NgayBatDau = x.NgayBatDau,
-                NgayHetHan = x.NgayHetHan,
-                TrangThai = x.TrangThai
-            });
-            return result.ToList();
+
+            return await query
+                .OrderByDescending(x => x.NgayBatDau)
+                .ThenBy(x => x.MaVoucher)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
         }
+
         public async Task<List<Voucher>> GetAll()
         {
-            var list = contextVC.Vouchers.AsQueryable();        
-            var result = list.Select(x => new Voucher
-            {
-                Guid = x.Guid,
-                MaVoucher = x.MaVoucher,
-                TenVoucher = x.TenVoucher,
-                PhanTramGiam = x.PhanTramGiam,
-                SoLuong = x.SoLuong,
-                NgayBatDau = x.NgayBatDau,
-                NgayHetHan = x.NgayHetHan,
-                TrangThai = x.TrangThai
-            });
-            return result.ToList();
+            return await _context.Vouchers
+                .AsNoTracking()
+                .OrderByDescending(x => x.NgayBatDau)
+                .ThenBy(x => x.MaVoucher)
+                .ToListAsync();
         }
 
         public async Task<List<Voucher>> GetVoucher()
         {
-            var list = contextVC.Vouchers.AsQueryable();
-            return list.ToList();
+            return await _context.Vouchers
+                .AsNoTracking()
+                .OrderByDescending(x => x.NgayBatDau)
+                .ThenBy(x => x.MaVoucher)
+                .ToListAsync();
         }
 
         public async Task<ResponseDto> UpdateVoucher(Voucher update, Guid id)
         {
-            var idupdate = await contextVC.Vouchers.FindAsync(id);
+            var validationMessage = ValidateVoucher(update);
+            if (validationMessage != null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 400, Message = validationMessage };
+            }
+
+            var existingVoucher = await _context.Vouchers.FirstOrDefaultAsync(x => x.Guid == id);
+            if (existingVoucher == null)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 404, Message = "Không tìm thấy voucher." };
+            }
+
+            var normalizedCode = update.MaVoucher!.Trim();
+            var isDuplicate = await _context.Vouchers.AnyAsync(x =>
+                x.Guid != id && x.MaVoucher != null && x.MaVoucher.ToUpper() == normalizedCode.ToUpper());
+            if (isDuplicate)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 409, Message = "Mã voucher đã được sử dụng." };
+            }
+
             try
             {
-                idupdate.MaVoucher = update.MaVoucher;
-                idupdate.TenVoucher = update.TenVoucher;
-                idupdate.PhanTramGiam = update.PhanTramGiam;
-                idupdate.SoLuong = update.SoLuong;  
-                idupdate.NgayBatDau = update.NgayBatDau;
-                idupdate.NgayHetHan = update.NgayHetHan;
-                idupdate.TrangThai = update.TrangThai;
-                contextVC.Vouchers.Update(idupdate);
-                await contextVC.SaveChangesAsync();
-                return new ResponseDto
-                {
-                    Code = 200,
-                    Message = "Cap nhat thanh cong"
-                };
+                existingVoucher.MaVoucher = normalizedCode;
+                existingVoucher.TenVoucher = update.TenVoucher!.Trim();
+                existingVoucher.PhanTramGiam = update.PhanTramGiam;
+                existingVoucher.SoLuong = update.SoLuong;
+                existingVoucher.NgayBatDau = update.NgayBatDau;
+                existingVoucher.NgayHetHan = update.NgayHetHan;
+                existingVoucher.TrangThai = update.TrangThai;
+
+                await _context.SaveChangesAsync();
+                return new ResponseDto { IsSuccess = true, Code = 200, Message = "Cập nhật voucher thành công." };
+            }
+            catch (DbUpdateException)
+            {
+                return new ResponseDto { IsSuccess = false, Code = 409, Message = "Không thể cập nhật voucher do dữ liệu đang được sử dụng." };
             }
             catch (Exception)
             {
-                return new ResponseDto
-                {
-                    Code = 500,
-                    Message = "Cap nhat loi roi"
-                };
+                return new ResponseDto { IsSuccess = false, Code = 500, Message = "Không thể cập nhật voucher. Vui lòng thử lại." };
             }
+        }
+
+        private static string? ValidateVoucher(Voucher? voucher)
+        {
+            if (voucher == null || string.IsNullOrWhiteSpace(voucher.MaVoucher) ||
+                string.IsNullOrWhiteSpace(voucher.TenVoucher))
+            {
+                return "Mã voucher và tên voucher không được để trống.";
+            }
+
+            if (voucher.PhanTramGiam.HasValue &&
+                (voucher.PhanTramGiam.Value < 1 || voucher.PhanTramGiam.Value > 100))
+            {
+                return "Phần trăm giảm phải nằm trong khoảng từ 1 đến 100.";
+            }
+
+            if (voucher.SoLuong.HasValue && voucher.SoLuong.Value < 0)
+            {
+                return "Số lượng voucher không được là số âm.";
+            }
+
+            if (voucher.NgayBatDau.HasValue && voucher.NgayHetHan.HasValue &&
+                voucher.NgayHetHan.Value < voucher.NgayBatDau.Value)
+            {
+                return "Ngày hết hạn phải bằng hoặc sau ngày bắt đầu.";
+            }
+
+            return null;
         }
     }
 }

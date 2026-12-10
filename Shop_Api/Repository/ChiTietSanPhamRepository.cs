@@ -7,8 +7,7 @@ using Shop_Models.Dto;
 using Shop_Models.Entities;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 using static Shop_Models.Heplers.TrangThai;
-//using System.Data.Entity;
-
+//
 namespace Shop_Api.Repository
 {
     public class ChiTietSanPhamRepository : IChiTietSanPhamRepository

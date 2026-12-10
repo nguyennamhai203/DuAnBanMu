@@ -7,7 +7,6 @@ using Shop_Models.Dto;
 using System;
 using Microsoft.EntityFrameworkCore;
 using static System.Net.Mime.MediaTypeNames;
-using System.Data.Entity;
 using Shop_Api.AppDbContext;
 
 namespace Shop_Api.Controllers
